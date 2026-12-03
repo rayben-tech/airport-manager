@@ -1,19 +1,18 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getCurrentUser, login as apiLogin, onUnauthorized, tokenStore } from '../lib/api'
+import { getCurrentUser, login as apiLogin, logout as apiLogout, onUnauthorized, register as apiRegister } from '../lib/api'
 import { AuthContext, type AuthContextValue } from '../lib/auth'
 import type { User } from '../types'
+import { leaveGuestMode } from '../lib/guestMode'
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(() => tokenStore.get() !== null)
+  const [loading, setLoading] = useState(true)
 
-  // restore the session from the stored token
+  // Restore the session from the HttpOnly cookie.
   useEffect(() => {
-    if (!tokenStore.get()) return
     let active = true
-    // a 401 clears the token inside the api layer; a network error keeps it for the next visit
     getCurrentUser()
       .then((u) => active && setUser(u))
       .catch(() => active && setUser(null))
@@ -26,25 +25,34 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   // any 401 on an authenticated call: the token is already cleared, go back to the login page
   useEffect(() => {
     onUnauthorized(() => {
-      setUser(null)
-      navigate('/login', { replace: true })
+      if (user) {
+        setUser(null)
+        navigate('/login', { replace: true })
+      }
     })
     return () => onUnauthorized(null)
-  }, [navigate])
+  }, [navigate, user])
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await apiLogin(email, password)
-    tokenStore.set(res.accessToken)
+    leaveGuestMode()
+    setUser(res.user)
+    return res.user
+  }, [])
+
+  const register = useCallback(async (body: { email: string; password: string; firstName: string; lastName: string; phone?: string }) => {
+    const res = await apiRegister(body)
+    leaveGuestMode()
     setUser(res.user)
     return res.user
   }, [])
 
   const logout = useCallback(() => {
-    tokenStore.clear()
+    void apiLogout().catch(() => undefined)
     setUser(null)
     navigate('/login', { replace: true })
   }, [navigate])
 
-  const value = useMemo<AuthContextValue>(() => ({ user, loading, login, logout }), [user, loading, login, logout])
+  const value = useMemo<AuthContextValue>(() => ({ user, loading, login, register, logout }), [user, loading, login, register, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -7,17 +7,19 @@ import { Duotone, SuitcaseSolid } from '../components/icons'
 import { getBaggage } from '../lib/api'
 import { BAG_STEP, BAG_STEPS } from '../lib/format'
 import { useApi } from '../lib/useApi'
+import { useTranslation } from '../lib/i18n'
 
 const kg = (n: number) => `${String(n).replace('.', ',')} kg`
 
 export default function Baggage() {
+  const { t } = useTranslation()
   const baggage = useApi(getBaggage, [])
   const data = baggage.data
   const flight = data?.flight
 
   return (
     <div className="px-5">
-      <PageHeader title="Bagages" />
+      <PageHeader title={t('Bagages')} />
 
       {baggage.loading && (
         <>
@@ -48,7 +50,7 @@ export default function Baggage() {
             </p>
           </GlassCard>
 
-          <h2 className="mt-5 text-title font-bold text-white">Mes bagages ({data.items.length})</h2>
+          <h2 className="mt-5 text-title font-bold text-white">{t('Mes bagages')} ({data.items.length})</h2>
           <div className="mt-3 space-y-4">
             {data.items.length === 0 && <EmptyState icon={Luggage} title="Aucun bagage enregistré pour ce vol" />}
             {data.items.map((bag) => {

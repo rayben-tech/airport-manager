@@ -1,12 +1,10 @@
-import { Bell, Plane, PlaneTakeoff, Search, SlidersHorizontal } from 'lucide-react'
+import { Activity, ArrowRight, Bell, CarFront, MapPin, Plane, PlaneTakeoff, Search, SlidersHorizontal } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { EmptyState, ErrorCard, Skeleton } from '../components/States'
 import {
   BriefcaseDuo,
-  CalendarDuo,
   DotsDuo,
-  HeadsetDuo,
   LuggageDuo,
   PlaneDuo,
   ScanQrDuo,
@@ -15,6 +13,8 @@ import { getNextFlight, getNotifications, getProfile } from '../lib/api'
 import { STATUS_LABEL, formatTime } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import type { FlightStatus } from '../types'
+import { useTranslation } from '../lib/i18n'
+import OfferCarousel from '../components/OfferCarousel'
 
 /** Solid status pill colors for the flight card. */
 const STATUS_PILL: Record<FlightStatus, string> = {
@@ -28,31 +28,36 @@ const STATUS_PILL: Record<FlightStatus, string> = {
 
 type Tile = { to: string; label: string; icon: ComponentType<{ size?: number; className?: string }> }
 
-const row1: Tile[] = [
+const travelActions: Tile[] = [
   { to: '/vols', label: 'Mes vols', icon: PlaneDuo },
   { to: '/vols', label: 'Check-in', icon: BriefcaseDuo },
   { to: '/profil', label: 'Scanner billet', icon: ScanQrDuo },
   { to: '/bagages', label: 'Bagages', icon: LuggageDuo },
 ]
-const row2: Tile[] = [
-  { to: '/vols', label: 'Mes réservations', icon: CalendarDuo },
-  { to: '/parametres', label: 'Assistance', icon: HeadsetDuo },
-  { to: '/services', label: 'Plus', icon: DotsDuo },
+const airportActions: Tile[] = [
+  { to: '/carte', label: 'Carte', icon: MapPin },
+  { to: '/services', label: 'Services', icon: DotsDuo },
+  { to: '/voitures', label: 'Louer une voiture', icon: CarFront },
+  { to: '/activites', label: 'Activités', icon: Activity },
 ]
 
 function QuickTile({ to, label, icon: Icon }: Tile) {
+  const { t } = useTranslation()
   return (
     <Link
       to={to}
-      className="flex h-[76px] flex-col items-center justify-center gap-1 rounded-tile-lg border border-white/80 bg-white/70 px-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]"
+      className="group flex min-h-[104px] flex-col items-center justify-start gap-1.5 px-0.5 text-ink"
     >
-      <Icon size={30} className="text-btn-from" />
-      <span className="text-center text-tiny font-bold leading-tight text-ink">{label}</span>
+      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/90 bg-white/75 text-btn-from shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_5px_14px_rgba(60,40,140,0.14)] transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
+        <Icon size={29} />
+      </span>
+      <span className="max-w-full text-center text-tiny font-bold leading-tight text-ink">{t(label)}</span>
     </Link>
   )
 }
 
 export default function Home() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const profile = useApi(getProfile, [])
   const next = useApi(getNextFlight, [])
@@ -64,12 +69,12 @@ export default function Home() {
   return (
     <div className="px-5 pt-10 text-ink">
       <div className="flex items-center justify-between px-1">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/25 shadow-[0_0_22px_rgba(255,255,255,0.45)] ring-[1.5px] ring-white/60 backdrop-blur-md">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-linear-to-br from-btn-from to-btn-to shadow-nav-glow">
           <Plane size={28} strokeWidth={2} className="text-white" fill="currentColor" />
         </div>
         <Link
           to="/parametres"
-          aria-label={unread ? `Notifications (${unread} non lues)` : 'Notifications'}
+          aria-label={unread ? `Notifications (${unread} non lues)` : t('Notifications')}
           className="glass-light relative flex h-11 w-11 items-center justify-center rounded-full"
         >
           <Bell size={22} strokeWidth={2} className="text-ink" />
@@ -79,14 +84,22 @@ export default function Home() {
 
       <div className="mt-7 px-1">
         {profile.data || profile.error ? (
-          <h1 className="text-greeting font-bold leading-tight">Bonjour{profile.data ? ` ${profile.data.firstName}` : ''} !</h1>
+          <h1 className="text-greeting font-bold leading-tight text-white [text-shadow:0_2px_8px_rgba(20,10,60,0.9)]">{t('Bonjour')}{profile.data ? ` ${profile.data.firstName}` : ''} !</h1>
         ) : (
           <Skeleton className="h-8 w-52 rounded-full" />
         )}
-        <p className="mt-0.5 flex items-center gap-1.5 text-body font-medium">
-          Bon voyage <Plane size={16} className="text-sky" fill="currentColor" />
+        <p className="mt-0.5 flex items-center gap-1.5 text-body font-semibold text-white [text-shadow:0_2px_6px_rgba(20,10,60,0.95)]">
+          {t('Bon voyage')} <Plane size={16} className="text-primary" fill="currentColor" />
         </p>
       </div>
+
+      <OfferCarousel className="mt-6" />
+
+      <Link to="/recherche?q=CMN" className="mt-4 flex min-h-[68px] items-center gap-3 rounded-2xl bg-linear-to-r from-btn-from to-btn-mid px-4 py-3 text-white shadow-search">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20"><PlaneTakeoff size={23} /></span>
+        <span className="min-w-0 flex-1"><span className="block text-body font-bold">{t('Consulter les vols')}</span><span className="mt-0.5 block text-small text-white/85">{t('Départs, arrivées et statuts des vols')}</span></span>
+        <ArrowRight size={19} className="shrink-0" />
+      </Link>
 
       <button
         type="button"
@@ -94,7 +107,7 @@ export default function Home() {
         className="glass-light mt-6 flex h-[52px] w-full items-center gap-3 rounded-full px-5 text-left text-body text-ink-soft"
       >
         <Search size={20} />
-        <span className="flex-1">Rechercher un vol...</span>
+        <span className="flex-1">{t('Rechercher un vol...')}</span>
         <SlidersHorizontal size={20} className="text-ink" />
       </button>
 
@@ -134,20 +147,17 @@ export default function Home() {
       )}
 
       <section className="glass-light mt-3 rounded-panel p-4 [--glass-light-blur:32px]">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-title font-bold">Accès rapide</h2>
-          <Link to="/vols" className="text-label font-bold text-primary">
-            Tout voir →
-          </Link>
-        </div>
+        <h2 className="mb-3 text-title font-bold">{t('Accès rapide')}</h2>
+        <h3 className="mb-2 text-small font-bold text-ink-soft">{t('Voyage')}</h3>
         <div className="grid grid-cols-4 gap-2.5">
-          {row1.map((t) => (
-            <QuickTile key={t.label} {...t} />
+          {travelActions.map((tile) => (
+            <QuickTile key={tile.label} {...tile} />
           ))}
         </div>
-        <div className="mt-2.5 grid grid-cols-3 gap-2.5">
-          {row2.map((t) => (
-            <QuickTile key={t.label} {...t} />
+        <h3 className="mb-2 mt-3 text-small font-bold text-ink-soft">{t('Aéroport')}</h3>
+        <div className="grid grid-cols-4 gap-2.5">
+          {airportActions.map((tile) => (
+            <QuickTile key={tile.label} {...tile} />
           ))}
         </div>
       </section>

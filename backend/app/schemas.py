@@ -43,6 +43,29 @@ class LoginIn(Camel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class PasswordChangeIn(Camel):
+    current_password: str = Field(min_length=1, max_length=72)
+    new_password: str = Field(min_length=8, max_length=72)
+
+    @field_validator("current_password", "new_password")
+    @classmethod
+    def bcrypt_limit(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Le mot de passe ne doit pas dépasser 72 octets.")
+        return value
+
+
+class AccountDeleteIn(Camel):
+    current_password: str = Field(min_length=1, max_length=72)
+
+    @field_validator("current_password")
+    @classmethod
+    def bcrypt_limit(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Le mot de passe ne doit pas dépasser 72 octets.")
+        return value
+
+
 class RegisterIn(Camel):
     email: str = Field(max_length=190)
     password: str = Field(min_length=8, max_length=72)
@@ -68,8 +91,6 @@ class RegisterIn(Camel):
 
 
 class TokenOut(Camel):
-    access_token: str
-    token_type: str = "bearer"
     expires_in: int
     user: UserOut
 
@@ -216,6 +237,16 @@ class ProfileUpdate(Camel):
     phone: str | None = Field(default=None, max_length=20)
     nationality: str | None = Field(default=None, max_length=60)
 
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def non_blank_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("Le prénom et le nom ne peuvent pas être vides.")
+        return normalized
+
 
 class BaggageItemOut(Camel):
     id: int
@@ -303,6 +334,41 @@ class AdminStats(Camel):
     cancelled: int
     status_distribution: list[StatusShare]
     top_gates: list[GateUsage]
+
+
+class AdminAlertIn(Camel):
+    title: str = Field(min_length=3, max_length=110)
+    message: str = Field(min_length=3, max_length=255)
+    expires_in_hours: Literal[1, 6, 24, 72, 168] | None = None
+
+    @field_validator("title", "message")
+    @classmethod
+    def trim_alert_text(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 3:
+            raise ValueError("Le texte doit contenir au moins 3 caracteres.")
+        return value
+
+
+class AdminAlertOut(Camel):
+    id: int
+    body: str
+    recipients: int
+    title: str
+    created_at: datetime
+    expires_at: datetime | None
+    is_active: bool
+
+
+class AdminFlightChangeOut(Camel):
+    id: int
+    flight_id: int
+    flight_number: str
+    field_name: str
+    old_value: str | None
+    new_value: str | None
+    changed_at: datetime
+    changed_by_email: str | None
 
 
 class AirlineIn(Camel):

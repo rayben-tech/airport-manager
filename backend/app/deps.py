@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -25,11 +25,20 @@ def get_now() -> datetime:
 Now = Annotated[datetime, Depends(get_now)]
 
 
-def require_user(db: DbSession, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> User:
-    if credentials is None or credentials.scheme.lower() != "bearer":
+def require_user(request: Request, db: DbSession,
+                 credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> User:
+    settings = get_settings()
+    cookie_token = request.cookies.get(settings.session_cookie_name)
+    bearer_token = credentials.credentials if credentials is not None and credentials.scheme.lower() == "bearer" else None
+    token = bearer_token or cookie_token
+    if token is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentification requise.", headers={"WWW-Authenticate": "Bearer"})
+    if cookie_token and not bearer_token and request.method.upper() not in {"GET", "HEAD", "OPTIONS"}:
+        origin = request.headers.get("origin", "").rstrip("/")
+        if origin not in settings.cors_origins:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Origine de la requête refusée.")
     try:
-        user_id = decode_access_token(credentials.credentials)
+        user_id = decode_access_token(token)
     except (jwt.InvalidTokenError, ValueError):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expirée ou jeton invalide. Reconnectez-vous.",
                             headers={"WWW-Authenticate": "Bearer"}) from None

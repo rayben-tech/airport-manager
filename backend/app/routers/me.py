@@ -1,14 +1,17 @@
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
-from sqlalchemy import case, func, select
+from sqlalchemy import case, delete, exists, func, or_, select
 from sqlalchemy.orm import joinedload, selectinload
 
 from ..deps import CurrentUser, DbSession, Now
-from ..models import Booking, FavoriteFlight, Flight, Location, Notification, Passenger, SavedLocation
+from ..models import Booking, BroadcastAlert, Employee, FavoriteFlight, Flight, Location, Notification, Passenger, SavedLocation, User
 from ..schemas import (BaggageItemOut, BaggageOut, BookingOut, FavoriteState, FlightSummary, LocationOut, NotificationOut, PassengerStats,
-                       ProfileOut, ProfileUpdate, SavedState, booking_out, flight_load_options, flight_summary, location_load_options,
-                       location_out)
+                       AccountDeleteIn, ProfileOut, ProfileUpdate, SavedState, UserOut, booking_out, flight_load_options, flight_summary,
+                       location_load_options, location_out)
+from ..config import get_settings
+from ..security import verify_password
 
 router = APIRouter(prefix="/me", tags=["Espace passager"])
 
@@ -56,6 +59,53 @@ def update_profile(payload: ProfileUpdate, db: DbSession, user: CurrentUser) -> 
                 setattr(passenger, field, data[field])
     db.commit()
     return _profile(db, user)
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT, summary="Supprimer le compte et ses données associées")
+def delete_account(payload: AccountDeleteIn, db: DbSession, user: CurrentUser, response: Response) -> Response:
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Le mot de passe actuel est incorrect.")
+    # Use a SQL-level delete so MySQL's declared ON DELETE actions perform the
+    # dependent-data cleanup as one transaction (bookings, bags, favorites, etc.).
+    db.execute(delete(User).where(User.id == user.id), execution_options={"synchronize_session": False})
+    db.commit()
+    settings = get_settings()
+    response.delete_cookie(key=settings.session_cookie_name, path="/api", secure=settings.session_cookie_secure,
+                           httponly=True, samesite=settings.session_cookie_samesite)
+    return response
+
+
+@router.get("/data-export", summary="Télécharger toutes les données du compte")
+def export_account_data(db: DbSession, user: CurrentUser, now: Now) -> dict[str, object]:
+    passenger = db.scalar(select(Passenger).where(Passenger.user_id == user.id))
+    employee = db.scalar(select(Employee).where(Employee.user_id == user.id))
+    bookings = db.scalars(
+        select(Booking).where(Booking.user_id == user.id).order_by(Booking.created_at).options(*booking_options())
+    ).all()
+    favorites = db.scalars(
+        select(FavoriteFlight).where(FavoriteFlight.user_id == user.id)
+        .options(joinedload(FavoriteFlight.flight).options(*flight_load_options()))
+    ).all()
+    saved = db.scalars(
+        select(SavedLocation).where(SavedLocation.user_id == user.id)
+        .options(joinedload(SavedLocation.location).options(*location_load_options()))
+    ).all()
+    notifications = db.scalars(
+        select(Notification).where(Notification.user_id == user.id).order_by(Notification.created_at)
+    ).all()
+    return {
+        "format": "airport-manager-account-export-v2",
+        "exportedAt": datetime.now(timezone.utc).isoformat(),
+        "account": UserOut.model_validate(user).model_dump(by_alias=True, mode="json"),
+        "passenger": ({"phone": passenger.phone, "nationality": passenger.nationality, "loyaltyTier": passenger.loyalty_tier,
+                       "rating": float(passenger.rating) if passenger.rating is not None else None} if passenger else None),
+        "employee": ({"jobTitle": employee.job_title, "terminalId": employee.terminal_id, "hiredAt": employee.hired_at.isoformat()}
+                     if employee else None),
+        "bookings": [booking_out(booking).model_dump(by_alias=True, mode="json") for booking in bookings],
+        "favoriteFlights": [flight_summary(item.flight).model_dump(by_alias=True, mode="json") for item in favorites],
+        "savedLocations": [location_out(item.location, now).model_dump(by_alias=True, mode="json") for item in saved],
+        "notifications": [NotificationOut.model_validate(item).model_dump(by_alias=True, mode="json") for item in notifications],
+    }
 
 
 def _next_booking(db: DbSession, user: CurrentUser, now: Now) -> Booking | None:
@@ -185,8 +235,18 @@ def unsave_location(location_id: int, db: DbSession, user: CurrentUser) -> Respo
 
 # ---------------------------------------------------------------- notifications
 @router.get("/notifications", response_model=list[NotificationOut], summary="Mes notifications")
-def list_notifications(db: DbSession, user: CurrentUser) -> list[Notification]:
-    return list(db.scalars(select(Notification).where(Notification.user_id == user.id)
+def list_notifications(db: DbSession, user: CurrentUser, now: Now) -> list[Notification]:
+    active_broadcast = exists(
+        select(BroadcastAlert.id).where(
+            BroadcastAlert.id == Notification.broadcast_alert_id,
+            BroadcastAlert.is_active.is_(True),
+            or_(BroadcastAlert.expires_at.is_(None), BroadcastAlert.expires_at > now),
+        )
+    )
+    return list(db.scalars(select(Notification).where(
+        Notification.user_id == user.id,
+        or_(Notification.broadcast_alert_id.is_(None), active_broadcast),
+    )
                            .order_by(Notification.is_read, Notification.created_at.desc())).all())
 
 

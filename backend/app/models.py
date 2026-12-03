@@ -207,6 +207,17 @@ class Flight(Base):
     baggage_belt: Mapped[BaggageBelt | None] = relationship()
 
 
+class FlightChangeLog(Base):
+    __tablename__ = "flight_change_log"
+    id: Mapped[int] = mapped_column(UINT, primary_key=True, autoincrement=True)
+    flight_id: Mapped[int] = mapped_column(UINT, ForeignKey("flights.id", ondelete="CASCADE"))
+    changed_by_id: Mapped[int | None] = mapped_column(UINT, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    field_name: Mapped[str] = mapped_column(VARCHAR(32))
+    old_value: Mapped[str | None] = mapped_column(VARCHAR(120), nullable=True)
+    new_value: Mapped[str | None] = mapped_column(VARCHAR(120), nullable=True)
+    changed_at: Mapped[datetime] = mapped_column(DATETIME)
+
+
 class Booking(Base):
     __tablename__ = "bookings"
     __table_args__ = (UniqueConstraint("user_id", "flight_id", name="uq_bookings_user_flight"),)
@@ -255,6 +266,18 @@ class SavedLocation(Base):
     location: Mapped[Location] = relationship()
 
 
+class BroadcastAlert(Base):
+    __tablename__ = "broadcast_alerts"
+    id: Mapped[int] = mapped_column(UINT, primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(VARCHAR(120))
+    body: Mapped[str] = mapped_column(VARCHAR(255))
+    created_by_id: Mapped[int | None] = mapped_column(UINT, ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DATETIME)
+    expires_at: Mapped[datetime | None] = mapped_column(DATETIME, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean(create_constraint=False), default=True)
+    recipient_count: Mapped[int] = mapped_column(UINT)
+
+
 class Notification(Base):
     __tablename__ = "notifications"
     id: Mapped[int] = mapped_column(UINT, primary_key=True, autoincrement=True)
@@ -263,6 +286,7 @@ class Notification(Base):
     body: Mapped[str] = mapped_column(VARCHAR(255))
     is_read: Mapped[bool] = mapped_column(Boolean(create_constraint=False), default=False)
     created_at: Mapped[datetime] = mapped_column(DATETIME)
+    broadcast_alert_id: Mapped[int | None] = mapped_column(UINT, ForeignKey("broadcast_alerts.id", ondelete="SET NULL"), nullable=True)
 
 
 class Offer(Base):

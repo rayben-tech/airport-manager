@@ -7,9 +7,10 @@ import { getFlights, getNextFlight, getOffers } from '../lib/api'
 import { formatDate, formatPrice } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import type { Offer } from '../types'
+import { useTranslation } from '../lib/i18n'
 
 const HOME = { code: 'CMN', city: 'Casablanca' }
-const vols = (destination: string) => `/vols?${new URLSearchParams({ origin: HOME.code, destination })}`
+const vols = (destination: string) => `/recherche?${new URLSearchParams({ q: destination })}`
 
 const GAP = 16
 const roundGlass =
@@ -26,13 +27,14 @@ function RouteRow({
   value: string
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
   return (
     <div className="relative flex h-[72px] items-center gap-3 px-4">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/80 bg-white/60">
         <Icon size={24} className="text-btn-from" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-small text-ink-soft">{label}</p>
+        <p className="text-small text-ink-soft">{t(label)}</p>
         <p className="truncate text-value font-bold text-ink">{value}</p>
       </div>
       <ChevronRight size={20} strokeWidth={2.25} className="text-ink" />
@@ -78,6 +80,7 @@ function OfferCard({ offer, onOpen }: { offer: Offer; onOpen: () => void }) {
 }
 
 export default function FlightSearchForm() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [roundTrip, setRoundTrip] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
@@ -108,7 +111,7 @@ export default function FlightSearchForm() {
         <button type="button" aria-label="Retour" onClick={() => navigate(-1)} className={roundGlass}>
           <ArrowLeft size={22} />
         </button>
-        <h1 className="flex-1 text-center text-title font-semibold">Rechercher un vol</h1>
+        <h1 className="flex-1 text-center text-title font-semibold">{t('Rechercher un vol')}</h1>
         <button type="button" aria-label="Filtres" className={roundGlass}>
           <SlidersHorizontal size={20} />
         </button>
@@ -116,10 +119,10 @@ export default function FlightSearchForm() {
 
       <div className="mt-4 flex gap-3">
         <button type="button" onClick={() => setRoundTrip(false)} className={seg(!roundTrip)}>
-          Aller simple
+          {t('Aller simple')}
         </button>
         <button type="button" onClick={() => setRoundTrip(true)} className={seg(roundTrip)}>
-          Aller-retour
+          {t('Aller-retour')}
         </button>
       </div>
 
@@ -148,7 +151,7 @@ export default function FlightSearchForm() {
         onClick={() => navigate(dest ? vols(dest) : '/vols')}
         className="mt-4 flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-linear-to-r from-btn-from to-btn-mid text-section font-bold text-white shadow-search"
       >
-        Rechercher <Plane size={20} fill="currentColor" />
+        {t('Rechercher')} <Plane size={20} fill="currentColor" />
       </button>
 
       <div className="mt-5 flex items-center justify-between">

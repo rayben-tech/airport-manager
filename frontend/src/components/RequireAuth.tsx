@@ -2,9 +2,10 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import type { UserRole } from '../types'
 import { Skeleton } from './States'
+import { isGuestMode } from '../lib/guestMode'
 
 /** Route guard: login required, and optionally a role (otherwise back to /). */
-export default function RequireAuth({ role }: { role?: UserRole }) {
+export default function RequireAuth({ role, allowGuest = false }: { role?: UserRole; allowGuest?: boolean }) {
   const { user, loading } = useAuth()
   const location = useLocation()
 
@@ -17,7 +18,7 @@ export default function RequireAuth({ role }: { role?: UserRole }) {
       </div>
     )
   }
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
-  if (role && user.userRole !== role) return <Navigate to="/" replace />
+  if (!user && !(allowGuest && isGuestMode())) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  if (role && (!user || user.userRole !== role)) return <Navigate to="/" replace />
   return <Outlet />
 }
