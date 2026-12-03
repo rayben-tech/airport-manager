@@ -4,18 +4,18 @@
 @theme static {
   --font-sans: 'Inter Variable', system-ui, sans-serif;
 
-  --color-bg-1: #2a1b6b;
-  --color-bg-2: #4c33b8;
-  --color-bg-3: #7a5cd6;
-  --color-bg-4: #b9a3ea;
+  --color-bg-1: #202859;
+  --color-bg-2: #35489e;
+  --color-bg-3: #687fda;
+  --color-bg-4: #c4cff3;
 
-  --color-primary: #5b3df5;
-  --color-btn-from: #4f35e0;
-  --color-btn-to: #7b5cff;
-  --color-premium-from: #4338ca;
-  --color-premium-to: #6d4fe0;
+  --color-primary: #536bd4;
+  --color-btn-from: #4a60c8;
+  --color-btn-to: #5e6fcf;
+  --color-premium-from: #3d51b3;
+  --color-premium-to: #5a71c5;
   --color-gold: #fbbf24;
-  --color-sidebar: #140a50;
+  --color-sidebar: #121b43;
 
   --color-success: #4ade80;
   --color-success-bg: #22c55e;
@@ -25,35 +25,35 @@
   --color-logout: #ff7896;
 
   /* light frosted theme (home screen + navbar) */
-  --color-ink: #1e1b4b;
-  --color-ink-soft: #4c4a7a;
+  --color-ink: #1d254e;
+  --color-ink-soft: #4e5b7d;
   --color-sky: #38bdf8;
-  --color-nav-to: #7c5cff;
-  --color-lilac-1: #b9a3ea;
-  --color-lilac-2: #d8c8f5;
-  --color-haze-mid: rgba(216, 200, 245, 0.75);
-  --color-haze-end: rgba(216, 200, 245, 0.92);
-  --glass-light-bg: rgba(255, 255, 255, 0.62);
-  --glass-light-border: rgba(255, 255, 255, 0.8);
+  --color-nav-to: #5e6fcf;
+  --color-lilac-1: #c3cef1;
+  --color-lilac-2: #e2e8fa;
+  --color-haze-mid: rgba(226, 232, 250, 0.78);
+  --color-haze-end: rgba(226, 232, 250, 0.94);
+  --glass-light-bg: rgba(255, 255, 255, 0.68);
+  --glass-light-border: rgba(255, 255, 255, 0.86);
   --glass-light-blur: 28px;
-  --shadow-glass-light: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px rgba(80, 50, 160, 0.18);
+  --shadow-glass-light: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 10px 30px rgba(54, 70, 139, 0.16);
   --radius-tile-lg: 22px;
 
   /* "Rechercher un vol" screen */
-  --color-deep-1: #3b2a96;
-  --color-deep-2: #7c62d6;
-  --color-deep-3: #c4b2f0;
-  --color-deep-veil: rgba(59, 42, 150, 0.55);
-  --color-btn-mid: #6d4ff0;
+  --color-deep-1: #30428b;
+  --color-deep-2: #687fd5;
+  --color-deep-3: #c4d0f3;
+  --color-deep-veil: rgba(48, 66, 139, 0.55);
+  --color-btn-mid: #586fc5;
   --color-pink: #ec4899;
-  --shadow-search: 0 10px 30px rgba(79, 53, 224, 0.45);
+  --shadow-search: 0 10px 30px rgba(74, 96, 200, 0.32);
   --text-section: 17px;
   --text-value: 16px;
   --text-dest: 20px;
   --text-price: 22px;
 
   /* "Mes vols" screen */
-  --color-bag-to: #8b6cff;
+  --color-bag-to: #6379d5;
   --text-heading: 22px;
   --text-strong: 15px;
   --radius-chip: 14px;
@@ -74,9 +74,9 @@
   --color-pin-service: #0ea5a4;
 
   /* "Mon profil" screen. Veil = photo at ~70% under rgba(58,36,150,0.55), flattened into one layer */
-  --color-profile-veil: rgba(58, 36, 150, 0.68);
+  --color-profile-veil: rgba(44, 61, 131, 0.62);
   --text-avatar: 40px;
-  --shadow-nav-glow: 0 8px 24px rgba(91, 61, 245, 0.55);
+  --shadow-nav-glow: 0 8px 24px rgba(82, 103, 208, 0.4);
   --shadow-frame: 0 30px 80px rgba(0, 0, 0, 0.45);
 
   --text-flight-lg: 28px;
@@ -100,8 +100,8 @@
   --radius-tile: 20px;
   --radius-control: 16px;
 
-  --shadow-glass: 0 8px 32px rgba(20, 10, 80, 0.25);
-  --shadow-glow: 0 0 24px rgba(123, 92, 255, 0.75);
+  --shadow-glass: 0 8px 32px rgba(20, 31, 76, 0.25);
+  --shadow-glow: 0 0 24px rgba(94, 111, 207, 0.5);
 }
 
 @utility glass {
@@ -114,7 +114,7 @@
 
 @utility btn-primary {
   background: linear-gradient(90deg, var(--color-btn-from), var(--color-btn-to));
-  box-shadow: 0 6px 20px rgb(91 61 245 / 0.45);
+  box-shadow: 0 6px 20px rgb(74 96 200 / 0.32);
   color: #fff;
   font-weight: 600;
 }
@@ -136,7 +136,7 @@
   background:
     linear-gradient(180deg, transparent 0%, transparent 25%, var(--color-haze-mid) 55%, var(--color-haze-end) 100%),
     linear-gradient(180deg, transparent 28%, var(--color-lilac-2) 41%),
-    url('/bg.jpg') 50% top / auto 42% no-repeat,
+    url('/home-bg.jpeg') center top / 100% auto no-repeat,
     linear-gradient(180deg, var(--color-lilac-1), var(--color-lilac-2));
 }
 

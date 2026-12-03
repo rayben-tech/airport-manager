@@ -26,29 +26,43 @@ const STATUS_PILL: Record<FlightStatus, string> = {
   landed: 'bg-ink-soft',
 }
 
-type Tile = { to: string; label: string; icon: ComponentType<{ size?: number; className?: string }> }
+type Tile = {
+  to: string
+  label: string
+  icon: ComponentType<{ size?: number; className?: string }>
+  tone: keyof typeof TILE_TONES
+}
+
+const TILE_TONES = {
+  blue: 'bg-[#d9e3fb] text-[#4f639f]',
+  lavender: 'bg-[#e9dcf6] text-[#75459a]',
+  amber: 'bg-[#ffe8c5] text-[#95620e]',
+  mint: 'bg-[#d7eedf] text-[#28745d]',
+  rose: 'bg-[#f2d9e7] text-[#914266]',
+  cyan: 'bg-[#d5ecef] text-[#1c737d]',
+} as const
 
 const travelActions: Tile[] = [
-  { to: '/vols', label: 'Mes vols', icon: PlaneDuo },
-  { to: '/vols', label: 'Check-in', icon: BriefcaseDuo },
-  { to: '/profil', label: 'Scanner billet', icon: ScanQrDuo },
-  { to: '/bagages', label: 'Bagages', icon: LuggageDuo },
+  { to: '/vols', label: 'Mes vols', icon: PlaneDuo, tone: 'mint' },
+  { to: '/vols', label: 'Check-in', icon: BriefcaseDuo, tone: 'blue' },
+  { to: '/profil', label: 'Scanner billet', icon: ScanQrDuo, tone: 'lavender' },
+  { to: '/bagages', label: 'Bagages', icon: LuggageDuo, tone: 'amber' },
 ]
 const airportActions: Tile[] = [
-  { to: '/carte', label: 'Carte', icon: MapPin },
-  { to: '/services', label: 'Services', icon: DotsDuo },
-  { to: '/voitures', label: 'Louer une voiture', icon: CarFront },
-  { to: '/activites', label: 'Activités', icon: Activity },
+  { to: '/carte', label: 'Carte', icon: MapPin, tone: 'lavender' },
+  { to: '/services', label: 'Services', icon: DotsDuo, tone: 'cyan' },
+  { to: '/voitures', label: 'Louer une voiture', icon: CarFront, tone: 'rose' },
+  { to: '/activites', label: 'Activités', icon: Activity, tone: 'blue' },
 ]
 
-function QuickTile({ to, label, icon: Icon }: Tile) {
+function QuickTile({ to, label, icon: Icon, tone }: Tile) {
   const { t } = useTranslation()
   return (
     <Link
       to={to}
       className="group flex min-h-[104px] flex-col items-center justify-start gap-1.5 px-0.5 text-ink"
     >
-      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/90 bg-white/75 text-btn-from shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_5px_14px_rgba(60,40,140,0.14)] transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
+      <span className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/80 ${TILE_TONES[tone]} shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_5px_14px_rgba(60,40,140,0.10)] transition-transform duration-150 group-hover:scale-105 group-active:scale-95`}>
         <Icon size={29} />
       </span>
       <span className="max-w-full text-center text-tiny font-bold leading-tight text-ink">{t(label)}</span>

@@ -61,7 +61,7 @@ function Dashboard({ stats }: { stats: AdminStats }) {
   const cards: { label: string; value: number; icon: LucideIcon; tile: string }[] = [
     { label: 'Vols au total', value: stats.total, icon: Plane, tile: 'bg-primary/12 text-primary' },
     { label: 'Départs', value: stats.departures, icon: PlaneTakeoff, tile: 'bg-green-500/15 text-green-600' },
-    { label: 'Arrivées', value: stats.arrivals, icon: PlaneLanding, tile: 'bg-violet-500/15 text-violet-600' },
+    { label: 'Arrivées', value: stats.arrivals, icon: PlaneLanding, tile: 'bg-primary/15 text-primary' },
     { label: 'Retardés', value: stats.delayed, icon: Clock, tile: 'bg-orange-500/15 text-orange-600' },
   ]
   const stops = stats.statusDistribution.map((s, i) => {
@@ -199,8 +199,8 @@ function FlightRow({ flight, gates, onSaved }: { flight: FlightPage['items'][num
       <td className="px-5 py-3">{flight.airline.name}</td>
       <td className="px-5 py-3">{flight.origin.city} → {flight.destination.city}</td>
       <td className="px-5 py-3 font-semibold">{formatTime(flight.direction === 'departure' ? flight.departsAt : flight.arrivesAt)}</td>
-      <td className="px-3 py-3"><select aria-label={`Porte de ${flight.flightNumber}`} value={gateId ?? ''} onChange={(event) => setGateId(event.target.value ? Number(event.target.value) : null)} className="h-10 max-w-28 rounded-xl border border-ink/10 bg-white/70 px-2"><option value="">À confirmer</option>{gates.map((gate) => <option key={gate.id} value={gate.id}>{gate.gateCode}</option>)}</select></td>
-      <td className="px-3 py-3"><select aria-label={`Statut de ${flight.flightNumber}`} value={status} onChange={(event) => setStatus(event.target.value as FlightStatus)} className="h-10 rounded-xl border border-ink/10 bg-white/70 px-2">{(['on_time', 'delayed', 'boarding', 'departed', 'landed', 'cancelled'] as FlightStatus[]).map((value) => <option key={value} value={value}>{STATUS_LABEL[value]}</option>)}</select></td>
+      <td className="px-3 py-3"><select aria-label={`Porte de ${flight.flightNumber}`} value={gateId ?? ''} onChange={(event) => setGateId(event.target.value ? Number(event.target.value) : null)} className="h-10 max-w-28 rounded-xl border border-white/20 bg-deep-1 px-2 text-white" style={{ colorScheme: 'dark' }}><option className="bg-deep-1 text-white" value="">À confirmer</option>{gates.map((gate) => <option className="bg-deep-1 text-white" key={gate.id} value={gate.id}>{gate.gateCode}</option>)}</select></td>
+      <td className="px-3 py-3"><select aria-label={`Statut de ${flight.flightNumber}`} value={status} onChange={(event) => setStatus(event.target.value as FlightStatus)} className="h-10 rounded-xl border border-white/20 bg-deep-1 px-2 text-white" style={{ colorScheme: 'dark' }}>{(['on_time', 'delayed', 'boarding', 'departed', 'landed', 'cancelled'] as FlightStatus[]).map((value) => <option className="bg-deep-1 text-white" key={value} value={value}>{STATUS_LABEL[value]}</option>)}</select></td>
       <td className="px-3 py-3"><button type="button" onClick={() => void save()} disabled={!dirty || saving} className="flex h-10 items-center gap-2 rounded-full bg-primary px-3 text-small font-bold text-white disabled:opacity-45"><Save size={15} />{saving ? 'Enregistrement…' : 'Enregistrer'}</button>{error && <p role="alert" className="mt-1 max-w-40 text-small text-red-700">{error}</p>}{saved && <p role="status" className="mt-1 text-small text-emerald-700">Enregistré</p>}</td>
     </tr>
   )
