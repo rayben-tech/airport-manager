@@ -214,6 +214,21 @@ CREATE TABLE flights (
   CONSTRAINT ck_flights_duration CHECK (duration_minutes > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE flight_change_log (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  flight_id INT UNSIGNED NOT NULL,
+  changed_by_id INT UNSIGNED NULL,
+  field_name VARCHAR(32) NOT NULL,
+  old_value VARCHAR(120) NULL,
+  new_value VARCHAR(120) NULL,
+  changed_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_flight_change_log_changed_at (changed_at),
+  KEY idx_flight_change_log_flight_changed (flight_id, changed_at),
+  CONSTRAINT fk_flight_change_log_flight FOREIGN KEY (flight_id) REFERENCES flights (id) ON DELETE CASCADE,
+  CONSTRAINT fk_flight_change_log_user FOREIGN KEY (changed_by_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Reservations (completed = past trip, confirmed = upcoming, cancelled)
 CREATE TABLE bookings (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -268,6 +283,20 @@ CREATE TABLE saved_locations (
   CONSTRAINT fk_saved_locations_location FOREIGN KEY (location_id) REFERENCES locations (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE broadcast_alerts (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  title VARCHAR(120) NOT NULL,
+  body VARCHAR(255) NOT NULL,
+  created_by_id INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL,
+  expires_at DATETIME NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  recipient_count INT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_broadcast_alerts_active_created (is_active, created_at),
+  CONSTRAINT fk_broadcast_alerts_creator FOREIGN KEY (created_by_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE notifications (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NOT NULL,
@@ -275,9 +304,12 @@ CREATE TABLE notifications (
   body VARCHAR(255) NOT NULL,
   is_read TINYINT(1) NOT NULL DEFAULT 0,
   created_at DATETIME NOT NULL,
+  broadcast_alert_id INT UNSIGNED NULL,
   PRIMARY KEY (id),
   KEY idx_notifications_user_read (user_id, is_read),
-  CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+  KEY idx_notifications_broadcast (broadcast_alert_id),
+  CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_notifications_broadcast_alert FOREIGN KEY (broadcast_alert_id) REFERENCES broadcast_alerts (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Popular offers shown on the flight search screen

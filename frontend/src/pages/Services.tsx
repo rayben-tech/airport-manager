@@ -9,6 +9,7 @@ import { getShops } from '../lib/api'
 import { formatHours } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import type { ShopCategory } from '../types'
+import { useTranslation } from '../lib/i18n'
 
 const filters: { label: string; category: ShopCategory | null }[] = [
   { label: 'Tout', category: null },
@@ -18,16 +19,17 @@ const filters: { label: string; category: ShopCategory | null }[] = [
 ]
 
 export default function Services() {
+  const { t } = useTranslation()
   const [category, setCategory] = useState<ShopCategory | null>(null)
   const shops = useApi(() => getShops(category ?? undefined), [category])
 
   return (
     <div className="px-5">
-      <PageHeader title="Services et commerces" />
+      <PageHeader title={t('Services et commerces')} />
       <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto">
         {filters.map((f) => (
           <button key={f.label} type="button" onClick={() => setCategory(f.category)} className={category === f.category ? 'chip-active' : 'chip'}>
-            {f.label}
+            {t(f.label)}
           </button>
         ))}
       </div>

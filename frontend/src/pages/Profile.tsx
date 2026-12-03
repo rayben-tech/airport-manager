@@ -1,13 +1,15 @@
-import { ArrowRight, ChevronRight, Crown, Pencil, Plane, PlaneTakeoff, Settings, Star, User } from 'lucide-react'
+import { ArrowRight, ChevronRight, Pencil, Plane, PlaneTakeoff, Settings, Star, User } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import QrCode from '../components/QrCode'
+import PremiumBanner from '../components/PremiumBanner'
 import { EmptyState, ErrorCard, Skeleton } from '../components/States'
 import StatusBadge from '../components/StatusBadge'
 import { PlaneDuo, SuitcaseSolid } from '../components/icons'
 import { getNextFlight, getProfile } from '../lib/api'
 import { formatTime } from '../lib/format'
 import { useApi } from '../lib/useApi'
+import { useDemoMembership } from '../lib/premium'
 
 const violetTile = 'bg-linear-to-br from-primary to-bag-to'
 
@@ -25,6 +27,7 @@ export default function Profile() {
   const profile = useApi(getProfile, [])
   const next = useApi(getNextFlight, [])
   const p = profile.data
+  const demoMembership = useDemoMembership(p?.id ?? null)
   const flight = next.data?.flight
 
   return (
@@ -67,18 +70,12 @@ export default function Profile() {
             <p className="text-label text-white/80">{p.email}</p>
           </div>
 
-          {p.loyaltyTier === 'premium' && (
-            <div className="premium mt-4 flex h-16 items-center gap-3 rounded-3xl border border-white/30 px-4 text-white shadow-nav-glow">
-              <Crown size={32} className="stroke-amber-500 text-gold" fill="currentColor" strokeWidth={1.5} />
-              <div className="flex-1">
-                <p className="text-value font-bold leading-tight">Voyageur Premium</p>
-                <p className="text-small text-white/80">Profitez de plus d'avantages</p>
-              </div>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
-                <ChevronRight size={18} />
-              </span>
-            </div>
-          )}
+          <div className="mt-4">
+            <PremiumBanner
+              title="Premium (démo)"
+              subtitle={demoMembership ? 'Simulation locale · aucun avantage réel' : 'Aperçu sans abonnement réel'}
+            />
+          </div>
 
           <div className="glass-light mt-4 grid grid-cols-3 divide-x divide-ink/10 rounded-3xl px-2 py-3 text-ink">
             <Stat tile="bg-primary/15" icon={<PlaneDuo size={22} className="text-primary" />} value={p.stats.completedFlights} label="Vols" />

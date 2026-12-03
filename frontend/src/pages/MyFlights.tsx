@@ -17,6 +17,7 @@ import { SuitcaseSolid } from '../components/icons'
 import { getBookings } from '../lib/api'
 import { formatDayMonth, formatTime, terminalNumber } from '../lib/format'
 import { useApi } from '../lib/useApi'
+import { useTranslation } from '../lib/i18n'
 import type { BaggageItem, Booking, BookingTab, FlightSummary } from '../types'
 
 const tabs: { key: BookingTab; label: string }[] = [
@@ -167,6 +168,7 @@ function TripCard({ booking, tab, open, onToggle }: { booking: Booking; tab: Boo
 }
 
 export default function MyFlights() {
+  const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
   const origin = params.get('origin')
   const destination = params.get('destination')
@@ -184,7 +186,7 @@ export default function MyFlights() {
     <div className="px-5 pt-6">
       <header className="flex items-center gap-2.5 text-white">
         <Plane size={24} fill="currentColor" />
-        <h1 className="flex-1 text-heading font-bold">Mes vols</h1>
+        <h1 className="flex-1 text-heading font-bold">{t('Mes vols')}</h1>
         <button
           type="button"
           aria-label="Calendrier"
@@ -195,21 +197,21 @@ export default function MyFlights() {
       </header>
 
       <div className="mt-4 grid grid-cols-3">
-        {tabs.map((t) => (
-          <div key={t.key} className="flex justify-center">
+        {tabs.map((tabItem) => (
+          <div key={tabItem.key} className="flex justify-center">
             <button
               type="button"
               onClick={() => {
-                setTab(t.key)
+                setTab(tabItem.key)
                 setOpenId(undefined)
               }}
               className={`h-11 rounded-full px-[22px] text-body ${
-                tab === t.key
+                tab === tabItem.key
                   ? 'bg-linear-to-r from-btn-from to-nav-to font-bold text-white shadow-nav-glow'
                   : 'font-semibold text-white/90'
               }`}
             >
-              {t.label}
+              {t(tabItem.label)}
             </button>
           </div>
         ))}
@@ -236,8 +238,8 @@ export default function MyFlights() {
         {bookings.data && list.length === 0 && (
           <EmptyState
             icon={Plane}
-            title={EMPTY[tab]}
-            text={origin || destination ? 'Aucune réservation ne correspond à ce trajet.' : undefined}
+            title={t(EMPTY[tab])}
+            text={origin || destination ? t('Aucune réservation ne correspond à ce trajet.') : undefined}
             className="rounded-panel"
           />
         )}

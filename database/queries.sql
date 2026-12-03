@@ -12,7 +12,7 @@ JOIN airlines al ON al.id = f.airline_id
 JOIN airports o ON o.id = f.origin_airport_id
 JOIN airports d ON d.id = f.destination_airport_id
 LEFT JOIN gates g ON g.id = f.gate_id
-WHERE u.email = 'wissal@email.com'
+WHERE u.email = 'voyageur@email.com'
   AND b.status = 'confirmed'
   AND f.departs_at >= '2026-11-18 00:00:00'
 ORDER BY f.departs_at
@@ -79,7 +79,7 @@ FROM users u
 JOIN bookings b ON b.user_id = u.id
 JOIN flights f ON f.id = b.flight_id
 JOIN airlines al ON al.id = f.airline_id
-WHERE u.email = 'wissal@email.com'
+WHERE u.email = 'voyageur@email.com'
 ORDER BY f.departs_at DESC;
 
 -- 9. Quels vols durent plus longtemps que la moyenne de tous les vols (sous-requête) ?
@@ -102,7 +102,7 @@ ORDER BY departures DESC, d.city;
 SELECT ps.first_name, ps.last_name, ps.loyalty_tier, ps.rating, ps.completed_flights, ps.confirmed_reservations, ps.cancelled_bookings
 FROM v_passenger_stats ps
 JOIN users u ON u.id = ps.user_id
-WHERE u.email = 'wissal@email.com';
+WHERE u.email = 'voyageur@email.com';
 
 SELECT gu.gate_code, gu.departures
 FROM v_gate_usage gu

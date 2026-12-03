@@ -8,7 +8,7 @@ USE airport_manager;
 
 -- Users (demo passwords, bcrypt: admin@airport.ma = admin1234, every other account = demo1234)
 INSERT INTO users (id, email, password_hash, first_name, last_name, user_role, created_at) VALUES
-  (1, 'wissal@email.com', '$2b$10$D5/z/mfT6n60PcO0XVyHXuDo6B56f2pDDClSRCRdZPIkvKMnayki2', 'Wissal', 'EL BOUAZZAOUI', 'passenger', '2025-03-14 09:12:00'),
+  (1, 'voyageur@email.com', '$2b$10$D5/z/mfT6n60PcO0XVyHXuDo6B56f2pDDClSRCRdZPIkvKMnayki2', 'Wissal', 'EL BOUAZZAOUI', 'passenger', '2025-03-14 09:12:00'),
   (2, 'admin@airport.ma', '$2b$10$ZyzB4SsimIJ1Ug1rmL1uYOOlgjkGh1lDhQ4hIoSs0xTe6d8TaPSa6', 'Karim', 'ALAOUI', 'admin', '2024-01-08 08:00:00'),
   (3, 'salma.idrissi@airport.ma', '$2b$10$D5/z/mfT6n60PcO0XVyHXuDo6B56f2pDDClSRCRdZPIkvKMnayki2', 'Salma', 'IDRISSI', 'employee', '2024-02-01 08:30:00'),
   (4, 'omar.tazi@airport.ma', '$2b$10$D5/z/mfT6n60PcO0XVyHXuDo6B56f2pDDClSRCRdZPIkvKMnayki2', 'Omar', 'TAZI', 'employee', '2024-02-01 08:35:00'),

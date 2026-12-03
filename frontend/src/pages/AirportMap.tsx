@@ -3,9 +3,11 @@ import {
   ArrowUpDown,
   Bookmark,
   BookmarkCheck,
+  Box,
   ChevronDown,
   ChevronUp,
   Clock,
+  CircleHelp,
   Footprints,
   LocateFixed,
   Minus,
@@ -26,7 +28,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AirlineLogo from '../components/AirlineLogo'
 import AirportPlan, { type GateStub } from '../components/AirportPlan'
 import PlaceIcon from '../components/PlaceIcon'
@@ -38,11 +40,14 @@ import { ApiError, getLocation, getLocations, getRoute, getSavedLocations, saveL
 import { formatHours, formatTime } from '../lib/format'
 import { useApi, useDebounced } from '../lib/useApi'
 import type { FlightSummary, Level, Location, LocationDetail } from '../types'
+import { isGuestMode } from '../lib/guestMode'
+import { useAuth } from '../lib/auth'
+import { useTranslation } from '../lib/i18n'
 
 // ---- layout constants (px in the 390 × 844 frame) ----
 const PLAN_W = 1000
 const PLAN_H = 1400
-const CHIPS_BOTTOM = 120 // 24 top + 52 search + 8 gap + 36 chips
+const CHIPS_BOTTOM = 128 // 24 top + 52 search + 8 gap + 44px filter targets
 const TOP_BAND = CHIPS_BOTTOM + 16 // the plan is never fitted under the search area
 const RIGHT_RAIL = 76 // 16 margin + 48 controls + 12 gap
 const NAV_CLEAR = 102 // navbar + its raised center button, from the frame bottom
@@ -53,10 +58,12 @@ const GAP = 12
 const PEEK = 210
 const MIN_ZOOM = 0.8 // relative to the initial "whole plan" fit
 const MAX_ZOOM = 4
+const MAP_3D_ANGLE = 35
+const MAP_3D_COS = Math.cos((MAP_3D_ANGLE * Math.PI) / 180)
 const FULL_ZOOM = 2 // pins reach 30px, gates show the plane icon, labels appear
 const GATE_NUMBERS_ZOOM = 2.6 // gate numbers printed on the jet bridges
 const LEVELS: Level[] = [2, 1, 0]
-/** "Vous êtes ici": the security exit on level 2, default start of GET /navigation/route (part of the plan drawing). */
+/** Fixed demo origin at the security area on level 2; this is not the device's live position. */
 const USER = { x: 500, y: 1060 }
 const USER_LEVEL: Level = 2
 
@@ -92,17 +99,21 @@ const asLevel = (n: number): Level => (n <= 0 ? 0 : n >= 2 ? 2 : 1)
 
 const filters = [
   { key: 'all', label: 'Tout' },
-  { key: 'gate', label: 'Gates' },
-  { key: 'shop', label: 'Commerces' },
+  { key: 'gate', label: 'Portes' },
+  { key: 'restaurant', label: 'Restaurants' },
+  { key: 'boutique', label: 'Boutiques' },
   { key: 'service', label: 'Services' },
+  { key: 'saved', label: 'Favoris' },
 ] as const
 type FilterKey = (typeof filters)[number]['key']
 
-const matchesFilter = (p: Place, f: FilterKey) =>
+const matchesFilter = (p: Place, f: FilterKey, savedIds: Set<number>) =>
   f === 'all' ||
   (f === 'gate' && p.kind === 'gate') ||
-  (f === 'shop' && (p.kind === 'restaurant' || p.kind === 'boutique')) ||
-  (f === 'service' && p.kind === 'service')
+  (f === 'restaurant' && p.kind === 'restaurant') ||
+  (f === 'boutique' && p.kind === 'boutique') ||
+  (f === 'service' && p.kind === 'service') ||
+  (f === 'saved' && savedIds.has(p.locationId))
 
 /** Zone names drawn over the plan (9px caps), shown only where they don't collide. */
 const zones = [
@@ -132,6 +143,7 @@ interface MapRoute {
   meters: number
   minutes: number
   note: string | null
+  steps: { text: string; level: number }[]
   /** where the route changes level (elevator or stairs), for the marker */
   levelChange: Point | null
 }
@@ -151,7 +163,7 @@ function clampAxis(t: number, content: number, lo: number, hi: number) {
 const pinPx = (z: number) => Math.min(30, Math.max(20, 20 + (z - 1) * 10))
 const labelWidth = (name: string) => name.length * 6.4 + 8
 const zoneWidth = (label: string) => label.length * 6.3 + 6
-const userBubbleText = (level: Level) => `Vous êtes ici${level !== USER_LEVEL ? ` (N${USER_LEVEL})` : ''}`
+const userBubbleText = (level: Level) => `Départ du plan${level !== USER_LEVEL ? ` (N${USER_LEVEL})` : ''}`
 const priority = (p: Place) => (p.kind === 'gate' ? 3 : p.kind === 'service' ? 1 : 2)
 
 type Shape = { kind: 'circle'; x: number; y: number; r: number } | { kind: 'rect'; x: number; y: number; hw: number; hh: number }
@@ -186,7 +198,7 @@ function layoutMap(visible: Place[], s: number, z: number, selectedId: string | 
   const labels = new Set<string>()
   const clear = (sh: Shape, pad = 2) => !placed.some((o) => hits(sh, o, pad)) && !labelShapes.some((o) => hits(sh, o, pad))
 
-  // fixed markers first: "Vous êtes ici" (dot + bubble above), transit symbols, entrance
+  // fixed markers first: configured route origin, transit symbols, entrance
   if (user) {
     placed.push(circle(user.x * s, user.y * s, 11))
     placed.push(box(user.x * s, user.y * s - 24, (userBubbleText(level).length * 5.6 + 18) / 2, 11))
@@ -371,6 +383,10 @@ function PlaceInfo({ place, detail }: { place: Place; detail: LocationDetail }) 
 // ---------------------------------------------------------------- page
 
 export default function AirportMap() {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const { t } = useTranslation()
+  const guest = !user && isGuestMode()
   const [params] = useSearchParams()
   const rootRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -388,21 +404,32 @@ export default function AirportMap() {
 
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [level, setLevel] = useState<Level>(USER_LEVEL)
+  const [is3D, setIs3D] = useState(false)
+  const pitchRef = useRef(1)
   const [filter, setFilter] = useState<FilterKey>('all')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Place | null>(null)
   const [sheet, setSheet] = useState<SheetState>('peek')
   const [route, setRoute] = useState<MapRoute | null>(null)
+  const [routeFromNodeId, setRouteFromNodeId] = useState<number | null>(null)
   const [routeError, setRouteError] = useState('')
   const [routing, setRouting] = useState(false)
   const [zoomRel, setZoomRel] = useState(1) // zoom relative to the whole-plan fit, in 0.1 steps (pans don't re-render)
   const [chipsFade, setChipsFade] = useState(false)
-  const savedState = useApi(getSavedLocations, [])
+  const savedState = useApi(() => guest ? Promise.resolve([]) : getSavedLocations(), [guest])
   // optimistic changes on top of the saved list from the API
   const [savedOverride, setSavedOverride] = useState<Record<number, boolean>>({})
   const [toast, setToast] = useState('')
 
   const selectedId = selected?.id ?? null
+  const savedIds = useMemo(() => {
+    const ids = new Set((savedState.data ?? []).map((place) => place.id))
+    for (const [id, saved] of Object.entries(savedOverride)) {
+      if (saved) ids.add(Number(id))
+      else ids.delete(Number(id))
+    }
+    return ids
+  }, [savedState.data, savedOverride])
 
   // ---- derived lists ----
   const q = useDebounced(query.trim(), 250)
@@ -411,9 +438,11 @@ export default function AirportMap() {
   const resultIds = useMemo(() => new Set(results.map((r) => r.id)), [results])
   const levelState = useApi(() => getLocations({ level }), [level])
   const levelPlaces = useMemo(() => (levelState.data ?? []).filter(isPin).map(toPlace), [levelState.data])
+  const routeOriginsState = useApi(() => getLocations(), [])
+  const routeOrigins = useMemo(() => (routeOriginsState.data ?? []).filter((place) => place.nodeId !== null), [routeOriginsState.data])
   const visible = useMemo(
-    () => levelPlaces.filter((p) => matchesFilter(p, filter) || p.id === selectedId),
-    [levelPlaces, filter, selectedId],
+    () => levelPlaces.filter((p) => matchesFilter(p, filter, savedIds) || p.id === selectedId),
+    [levelPlaces, filter, selectedId, savedIds],
   )
   const gatesState = useApi(() => getLocations({ type: 'gate' }), [])
   const gateStubs = useMemo<GateStub[]>(
@@ -437,8 +466,9 @@ export default function AirportMap() {
     const { w, h } = layout.current
     const areaW = w - RIGHT_RAIL - 16
     const areaH = h - FIT_BOTTOM - TOP_BAND
-    const s = Math.min(areaW / PLAN_W, areaH / PLAN_H)
-    return { s, x: 16 + (areaW - PLAN_W * s) / 2, y: TOP_BAND + (areaH - PLAN_H * s) / 2 }
+    const projectedH = PLAN_H * pitchRef.current
+    const s = Math.min(areaW / PLAN_W, areaH / projectedH)
+    return { s, x: 16 + (areaW - PLAN_W * s) / 2, y: TOP_BAND + (areaH - projectedH * s) / 2 }
   }
   const fitScale = () => fitAllView().s
 
@@ -450,7 +480,7 @@ export default function AirportMap() {
       s,
       // the plan may slide under the right rail so pins near the east edge can reach the free area
       x: clampAxis(v.x, PLAN_W * s, 0, w - RIGHT_RAIL),
-      y: clampAxis(v.y, PLAN_H * s, TOP_BAND, bandBottom(h, sh)),
+      y: clampAxis(v.y, PLAN_H * s * pitchRef.current, TOP_BAND, bandBottom(h, sh)),
     }
   }, [])
 
@@ -461,7 +491,8 @@ export default function AirportMap() {
     if (!layer || !root) return
     const z = v.s / fitScale()
     layer.style.transition = animate ? 'transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none'
-    layer.style.transform = `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.s})`
+    const tilt = pitchRef.current < 1 ? MAP_3D_ANGLE : 0
+    layer.style.transform = `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.s}) rotateX(${tilt}deg)`
     layer.style.setProperty('--inv', String(1 / v.s))
     layer.style.setProperty('--pk', String(pinPx(z) / 30)) // pins grow smoothly with the zoom
     window.clearTimeout(animTimer.current)
@@ -473,6 +504,13 @@ export default function AirportMap() {
     }
     setZoomRel(Math.round(z * 10) / 10)
   }, [])
+
+  const toggle3D = () => {
+    const next = !is3D
+    pitchRef.current = next ? MAP_3D_COS : 1
+    setIs3D(next)
+    requestAnimationFrame(() => apply(clampView(fitAllView()), true))
+  }
 
   const zoomAt = useCallback(
     (px: number, py: number, factor: number, animate: boolean) => {
@@ -680,10 +718,27 @@ export default function AirportMap() {
     setRouting(true)
     setRouteError('')
     try {
-      const r = await getRoute(selected.locationId)
+      const r = await getRoute(selected.locationId, routeFromNodeId ?? undefined)
       const points = r.points.map((p) => ({ x: p.x, y: p.y }))
       const change = r.points.findIndex((p, i) => i > 0 && p.floorLevel !== r.points[i - 1].floorLevel)
-      setRoute({ points, meters: r.distanceMeters, minutes: r.minutes, note: r.note, levelChange: change > 0 ? points[change - 1] : null })
+      const steps = r.points.slice(1, -1).flatMap((point, index) => {
+        const i = index + 1
+        const before = r.points[i - 1]
+        const after = r.points[i + 1]
+        if (point.floorLevel !== before.floorLevel || point.floorLevel !== after.floorLevel) return []
+        const ax = point.x - before.x
+        const ay = point.y - before.y
+        const bx = after.x - point.x
+        const by = after.y - point.y
+        const cross = ax * by - ay * bx
+        const dot = ax * bx + ay * by
+        const angle = Math.atan2(cross, dot) * 180 / Math.PI
+        if (Math.abs(angle) < 35) return []
+        return [{ text: t(angle > 0 ? 'Tournez à droite' : 'Tournez à gauche'), level: point.floorLevel }]
+      })
+      if (r.note) steps.push({ text: r.note, level: r.points[Math.max(0, change)].floorLevel })
+      steps.push({ text: `${t('Arrivée à')} ${selected.name}`, level: selected.level })
+      setRoute({ points, meters: r.distanceMeters, minutes: r.minutes, note: r.note, steps, levelChange: change > 0 ? points[change - 1] : null })
       fitPoints(points, sheetH)
     } catch (e) {
       setRouteError(e instanceof ApiError ? e.message : 'Itinéraire indisponible.')
@@ -695,6 +750,10 @@ export default function AirportMap() {
   // ---- save / share ----
   const isSavedId = (id: number) => savedOverride[id] ?? (savedState.data ?? []).some((l) => l.id === id)
   const toggleSaved = async (id: number) => {
+    if (guest) {
+      navigate('/login')
+      return
+    }
     const next = !isSavedId(id)
     setSavedOverride((o) => ({ ...o, [id]: next }))
     try {
@@ -725,9 +784,10 @@ export default function AirportMap() {
   }
 
   const fitS = size.w ? Math.min((size.w - RIGHT_RAIL - 16) / PLAN_W, (size.h - FIT_BOTTOM - TOP_BAND) / PLAN_H) : 0
+  const displayedStart = route && routeFromNodeId ? undefined : USER
   const mapLayout = useMemo(
-    () => layoutMap(visible, zoomRel * fitS, zoomRel, selectedId, resultIds, level, USER),
-    [visible, zoomRel, fitS, selectedId, resultIds, level],
+    () => layoutMap(visible, zoomRel * fitS, zoomRel, selectedId, resultIds, level, displayedStart),
+    [visible, zoomRel, fitS, selectedId, resultIds, level, displayedStart],
   )
 
   const chooseResult = (p: Place) => {
@@ -782,18 +842,19 @@ export default function AirportMap() {
 
   return (
     // -bottom-4: the frame's scroll area stops 16px above the frame edge; the map fills the whole frame
-    <div ref={rootRef} className="absolute inset-x-0 top-0 -bottom-4 select-none overflow-hidden bg-map-outside">
+    <div ref={rootRef} dir="ltr" className="absolute inset-x-0 top-0 -bottom-4 select-none overflow-hidden bg-map-outside">
       {/* ---------- map viewport ---------- */}
       <div
         ref={viewportRef}
         className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+        style={{ perspective: '1400px' }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         onDoubleClick={onDoubleClick}
       >
-        <div ref={layerRef} className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: PLAN_W, height: PLAN_H }}>
+        <div ref={layerRef} className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: PLAN_W, height: PLAN_H, transformStyle: 'preserve-3d' }}>
           <AirportPlan gateNumbers={zoomRel >= GATE_NUMBERS_ZOOM} gates={gateStubs} />
 
           {/* zone names */}
@@ -854,22 +915,22 @@ export default function AirportMap() {
             </span>
           )}
 
-          {/* "Vous êtes ici": blue dot with a frosted bubble above it */}
-            <>
-              <span className="map-pin pointer-events-none absolute flex h-[18px] w-[18px] items-center justify-center" style={{ left: USER.x, top: USER.y, transform: counterScale, zIndex: 20 }}>
+          {/* Configured route origin (the app does not read the device's live position). */}
+          {displayedStart && <>
+            <span className="map-pin pointer-events-none absolute flex h-[18px] w-[18px] items-center justify-center" style={{ left: USER.x, top: USER.y, transform: counterScale, zIndex: 20 }}>
                 <span className="absolute h-full w-full animate-ping rounded-full bg-pin-gate/40" />
                 <span className="relative h-[18px] w-[18px] rounded-full border-[3px] border-white bg-pin-gate shadow-md" />
+            </span>
+            <span
+              className="map-pin pointer-events-none absolute"
+              style={{ left: USER.x, top: USER.y, zIndex: 21, transformOrigin: '50% 100%', transform: 'translate(-50%, -100%) scale(var(--inv)) translateY(-15px)' }}
+            >
+              <span className="relative block whitespace-nowrap rounded-full border border-white bg-white/90 px-2 py-0.5 text-[10px] font-bold text-pin-gate shadow-md backdrop-blur-md">
+                {userBubbleText(level)}
               </span>
-              <span
-                className="map-pin pointer-events-none absolute"
-                style={{ left: USER.x, top: USER.y, zIndex: 21, transformOrigin: '50% 100%', transform: 'translate(-50%, -100%) scale(var(--inv)) translateY(-15px)' }}
-              >
-                <span className="relative block whitespace-nowrap rounded-full border border-white bg-white/90 px-2 py-0.5 text-[10px] font-bold text-pin-gate shadow-md backdrop-blur-md">
-                  {userBubbleText(level)}
-                </span>
                 <span className="absolute left-1/2 top-full -mt-[5px] h-2.5 w-2.5 -translate-x-1/2 rotate-45 border-b border-r border-white bg-white/90" />
-              </span>
-            </>
+            </span>
+          </>}
 
           {visible.map((p) => {
             const mode = mapLayout.modes.get(p.id) ?? 'hidden'
@@ -889,8 +950,8 @@ export default function AirportMap() {
       <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-white/95 via-white/70 to-transparent" style={{ height: CHIPS_BOTTOM + 24 }} />
 
       {/* ---------- search + chips ---------- */}
-      <div className="absolute inset-x-4 top-6 z-30">
-        <label className="glass-light flex h-[52px] items-center gap-3 rounded-full bg-white/80 px-5 text-ink">
+      <div className="absolute inset-x-4 top-6 z-30 flex gap-2">
+        <label className="glass-light flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-full bg-white/80 px-5 text-ink">
           <Search size={20} className="shrink-0 text-ink-soft" />
           <input
             value={query}
@@ -905,9 +966,12 @@ export default function AirportMap() {
             </button>
           )}
         </label>
+        <Link to="/aide" aria-label="Aide et assistance" title="Aide et assistance" className="glass-light flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-white/90 text-primary shadow-sm">
+          <CircleHelp size={23} />
+        </Link>
 
         {results.length > 0 && (
-          <ul className="glass-light mt-2 overflow-hidden rounded-tile-lg bg-white/90 text-ink">
+          <ul className="glass-light absolute inset-x-0 top-[56px] overflow-hidden rounded-tile-lg bg-white/90 text-ink">
             {results.map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => chooseResult(p)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-primary/8">
@@ -927,7 +991,7 @@ export default function AirportMap() {
         )}
         {q && searchState.error && <ErrorCard message={searchState.error.message} onRetry={searchState.reload} className="mt-2" />}
         {q && searchState.data && results.length === 0 && (
-          <p className="glass-light mt-2 rounded-tile-lg bg-white/90 px-4 py-3 text-body text-ink-soft">Aucun lieu trouvé.</p>
+          <p className="glass-light absolute inset-x-0 top-[56px] rounded-tile-lg bg-white/90 px-4 py-3 text-body text-ink-soft">Aucun lieu trouvé.</p>
         )}
 
         {/* chips stay mounted (hidden while searching) so the fade observer keeps working */}
@@ -942,7 +1006,7 @@ export default function AirportMap() {
               type="button"
               onClick={() => setFilter(f.key)}
               aria-pressed={filter === f.key}
-              className={`h-9 shrink-0 rounded-full px-3.5 text-label font-semibold ${
+              className={`h-11 shrink-0 rounded-full px-3.5 text-label font-semibold ${
                 filter === f.key
                   ? 'bg-linear-to-r from-btn-from to-nav-to text-white shadow-nav-glow'
                   : 'border border-white/90 bg-white/80 text-ink shadow-sm backdrop-blur-md'
@@ -954,10 +1018,19 @@ export default function AirportMap() {
         </div>
       </div>
 
+      {filter === 'saved' && !savedState.loading && !savedState.error && visible.length === 0 && !query.trim() && (
+        <p role="status" className="glass-light absolute left-4 z-20 max-w-[calc(100%-88px)] rounded-2xl bg-white/90 px-3 py-2 text-small font-medium text-ink" style={{ top: CHIPS_BOTTOM + GAP }}>
+          Aucun favori à ce niveau. Enregistrez un lieu ou changez d’étage.
+        </p>
+      )}
+      {savedState.error && filter === 'saved' && (
+        <ErrorCard message={savedState.error.message} onRetry={savedState.reload} className="absolute left-4 right-20 z-30 mt-2" />
+      )}
+
       {/* ---------- level selector (12px under the chips) ---------- */}
       {!expanded && (
         <div className="glass-light absolute right-4 z-20 flex w-12 flex-col items-center rounded-full bg-white/80 py-1 text-ink" style={{ top: CHIPS_BOTTOM + GAP }}>
-          <button type="button" aria-label="Niveau supérieur" onClick={() => level < 2 && changeLevel((level + 1) as Level)} className="flex h-8 w-full items-center justify-center disabled:opacity-30" disabled={level === 2}>
+          <button type="button" aria-label="Niveau supérieur" onClick={() => level < 2 && changeLevel((level + 1) as Level)} className="flex h-11 w-full items-center justify-center disabled:opacity-30" disabled={level === 2}>
             <ChevronUp size={18} strokeWidth={2.5} />
           </button>
           {LEVELS.map((l) => (
@@ -966,14 +1039,14 @@ export default function AirportMap() {
               type="button"
               onClick={() => changeLevel(l)}
               aria-pressed={l === level}
-              className={`my-0.5 flex h-9 w-9 items-center justify-center rounded-full text-label font-bold ${
+              className={`my-0.5 flex h-11 w-11 items-center justify-center rounded-full text-label font-bold ${
                 l === level ? 'bg-linear-to-br from-btn-from to-nav-to text-white shadow-nav-glow' : 'text-ink'
               }`}
             >
               N{l}
             </button>
           ))}
-          <button type="button" aria-label="Niveau inférieur" onClick={() => level > 0 && changeLevel((level - 1) as Level)} className="flex h-8 w-full items-center justify-center disabled:opacity-30" disabled={level === 0}>
+          <button type="button" aria-label="Niveau inférieur" onClick={() => level > 0 && changeLevel((level - 1) as Level)} className="flex h-11 w-full items-center justify-center disabled:opacity-30" disabled={level === 0}>
             <ChevronDown size={18} strokeWidth={2.5} />
           </button>
         </div>
@@ -985,14 +1058,17 @@ export default function AirportMap() {
           className="glass-light absolute right-4 z-20 flex w-12 flex-col items-center rounded-full bg-white/80 py-1 text-ink transition-[bottom] duration-300"
           style={{ bottom: controlsBottom }}
         >
-          <button type="button" aria-label="Zoom avant" className="flex h-10 w-10 items-center justify-center" onClick={() => zoomAt((size.w - RIGHT_RAIL) / 2, (TOP_BAND + bandBottom(size.h, sheetH)) / 2, 1.5, true)}>
+          <button type="button" aria-label="Zoom avant" className="flex h-11 w-11 items-center justify-center" onClick={() => zoomAt((size.w - RIGHT_RAIL) / 2, (TOP_BAND + bandBottom(size.h, sheetH)) / 2, 1.5, true)}>
             <Plus size={20} strokeWidth={2.5} />
           </button>
-          <button type="button" aria-label="Zoom arrière" className="flex h-10 w-10 items-center justify-center" onClick={() => zoomAt((size.w - RIGHT_RAIL) / 2, (TOP_BAND + bandBottom(size.h, sheetH)) / 2, 1 / 1.5, true)}>
+          <button type="button" aria-label="Zoom arrière" className="flex h-11 w-11 items-center justify-center" onClick={() => zoomAt((size.w - RIGHT_RAIL) / 2, (TOP_BAND + bandBottom(size.h, sheetH)) / 2, 1 / 1.5, true)}>
             <Minus size={20} strokeWidth={2.5} />
           </button>
-          <button type="button" aria-label="Ma position (double tap : tout le plan)" className="flex h-10 w-10 items-center justify-center text-primary" onClick={locate}>
+          <button type="button" aria-label="Centrer sur le départ du plan (double tap : tout le plan)" className="flex h-11 w-11 items-center justify-center text-primary" onClick={locate}>
             <LocateFixed size={20} strokeWidth={2.5} />
+          </button>
+          <button type="button" aria-pressed={is3D} aria-label={is3D ? 'Passer en vue 2D' : 'Passer en vue 3D'} title={is3D ? 'Vue 2D' : 'Vue 3D'} className={`flex h-11 w-11 items-center justify-center ${is3D ? 'text-primary' : 'text-ink-soft'}`} onClick={toggle3D}>
+            <Box size={20} strokeWidth={2.5} />
           </button>
         </div>
       )}
@@ -1022,16 +1098,19 @@ export default function AirportMap() {
                   Niveau {selected.level}, {selected.terminal}
                 </p>
               </div>
-              <button type="button" aria-label="Partager" onClick={() => share(selected)} className="flex h-9 w-9 items-center justify-center rounded-full bg-ink/8">
+              <button type="button" aria-label="Partager" onClick={() => share(selected)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink/8">
                 <Share2 size={17} />
               </button>
-              <button type="button" aria-label="Fermer" onClick={deselect} className="flex h-9 w-9 items-center justify-center rounded-full bg-ink/8">
+              <button type="button" aria-label="Fermer" onClick={deselect} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink/8">
                 <X size={18} />
               </button>
             </div>
 
             {route ? (
               <div className="mt-3">
+                <p className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-small leading-relaxed text-amber-950">
+                  {routeFromNodeId ? `Départ : ${routeOrigins.find((place) => place.nodeId === routeFromNodeId)?.name ?? 'lieu choisi'}.` : 'Départ fixe du plan : zone de sûreté, niveau 2. La position de votre téléphone n’est pas détectée.'}
+                </p>
                 <p className="flex items-center gap-2 text-strong font-bold">
                   <Footprints size={18} className="text-primary" />À pied • {route.minutes} min • {route.meters} m
                 </p>
@@ -1040,12 +1119,26 @@ export default function AirportMap() {
                     <ArrowUpDown size={16} className="text-primary" /> {route.note}
                   </p>
                 )}
+                <ol className="mt-3 space-y-2 border-l-2 border-primary/20 pl-3" aria-label={t('Étapes de l’itinéraire')}>
+                  {route.steps.map((step, index) => (
+                    <li key={`${index}-${step.level}`} className="flex items-start gap-2 text-label font-semibold">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-small font-extrabold text-primary">{index + 1}</span>
+                      <span className="pt-0.5">{step.text}<span className="ml-1 font-normal text-ink-soft">· N{step.level}</span></span>
+                    </li>
+                  ))}
+                </ol>
                 <button type="button" onClick={() => setRoute(null)} className="mt-3 h-12 w-full rounded-full bg-linear-to-r from-btn-from to-btn-mid text-body font-bold text-white shadow-search">
                   Arrêter
                 </button>
               </div>
             ) : (
-              <div className="mt-3 flex gap-2.5">
+              <div className="mt-3">
+                <label className="mb-2 block text-small font-semibold text-ink-soft" htmlFor="route-origin">Départ de l’itinéraire</label>
+                <select id="route-origin" value={routeFromNodeId ?? ''} onChange={(event) => setRouteFromNodeId(event.target.value ? Number(event.target.value) : null)} className="mb-3 h-11 w-full rounded-xl border border-primary/15 bg-white/80 px-3 text-label text-ink outline-none focus:ring-2 focus:ring-primary/40">
+                  <option value="">Zone de sûreté · niveau 2 (départ du plan)</option>
+                  {routeOrigins.map((place) => <option key={place.id} value={place.nodeId!}>{place.name} · niveau {place.floorLevel}</option>)}
+                </select>
+                <div className="flex gap-2.5">
                 <button
                   type="button"
                   onClick={startRoute}
@@ -1056,13 +1149,14 @@ export default function AirportMap() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => toggleSaved(selected.locationId)}
+                  onClick={() => void toggleSaved(selected.locationId)}
                   aria-pressed={isSaved}
                   className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-white/90 bg-white/70 text-body font-bold text-btn-from shadow-sm"
                 >
                   {isSaved ? <BookmarkCheck size={18} fill="currentColor" fillOpacity={0.25} /> : <Bookmark size={18} />}
-                  {isSaved ? 'Enregistré' : 'Enregistrer'}
+                  {guest ? t('Se connecter pour enregistrer') : isSaved ? 'Enregistré' : 'Enregistrer'}
                 </button>
+                </div>
               </div>
             )}
 

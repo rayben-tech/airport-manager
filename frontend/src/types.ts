@@ -28,11 +28,11 @@ export interface User {
 }
 
 export interface TokenResponse {
-  accessToken: string
-  tokenType: string
   expiresIn: number
   user: User
 }
+
+export type AccountDataExport = Record<string, unknown>
 
 export interface Airline {
   id: number
@@ -53,6 +53,30 @@ export interface AircraftModel {
   id: number
   name: string
   seats: number
+}
+
+export interface AdminAircraft {
+  id: number
+  registration: string
+  modelId: number
+  airlineId: number
+}
+
+export interface AdminGate {
+  id: number
+  gateCode: string
+  locationId: number
+}
+
+export interface AdminTerminal {
+  id: number
+  name: string
+  terminalCode: string
+}
+
+export interface AdminUser extends User {
+  loyaltyTier: LoyaltyTier | null
+  jobTitle: string | null
 }
 
 export interface Aircraft {
@@ -250,4 +274,30 @@ export interface AdminStats {
   cancelled: number
   statusDistribution: StatusShare[]
   topGates: GateUsage[]
+}
+
+export interface AdminAlertResult {
+  recipients: number
+  title: string
+}
+
+export interface AdminAlert {
+  id: number
+  body: string
+  recipients: number
+  title: string
+  createdAt: LocalDateTime
+  expiresAt: LocalDateTime | null
+  isActive: boolean
+}
+
+export interface AdminFlightChange {
+  id: number
+  flightId: number
+  flightNumber: string
+  fieldName: string
+  oldValue: string | null
+  newValue: string | null
+  changedAt: LocalDateTime
+  changedByEmail: string | null
 }

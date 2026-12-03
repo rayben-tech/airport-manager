@@ -6,6 +6,7 @@ export interface AuthContextValue {
   /** true while the stored token is being checked on startup */
   loading: boolean
   login: (email: string, password: string) => Promise<User>
+  register: (body: { email: string; password: string; firstName: string; lastName: string; phone?: string }) => Promise<User>
   logout: () => void
 }
 

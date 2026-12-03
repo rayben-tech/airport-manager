@@ -39,12 +39,12 @@ def route(
     if goal is None or goal not in nodes:  # fallback: closest node on the same level
         same_level = [n for n in nodes.values() if n.floor_level == target.floor_level]
         if not same_level:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Ce lieu n'est relié à aucun couloir du plan.")
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Ce lieu n'est relié à aucun couloir du plan.")
         goal = min(same_level, key=lambda n: math.dist((n.x, n.y), (target.x, target.y))).id
 
     found = shortest_path(nodes, edges, start, goal)
     if found is None:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Aucun itinéraire trouvé vers ce lieu.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Aucun itinéraire trouvé vers ce lieu.")
     path, units = found
     last = nodes[path[-1]]
     units += math.dist((last.x, last.y), (target.x, target.y))  # last few steps from the corridor to the place
