@@ -17,6 +17,7 @@ class ConfigError(RuntimeError):
 
 
 def normalize_database_url(url: str) -> str:
+    # Fixes the database URL so it uses PyMySQL
     """Accept mysql://, mysql+pymysql://, mysql+<other driver>:// (Railway gives mysql://) and use PyMySQL."""
     url = url.strip()
     if url.startswith("mysql+pymysql://"):
@@ -42,11 +43,13 @@ class Settings:
     fixed_now: datetime | None = None  # APP_NOW: freeze "now" for the demo data (2026-11-18)
 
     def now(self) -> datetime:
+        # Returns the current time (or a fixed time for the demo)
         """Current local time (naive, like the DATETIME columns), or APP_NOW when set."""
         return self.fixed_now or datetime.now()
 
 
 def _required(name: str, hint: str) -> str:
+    # Reads a required setting, error if it is missing
     value = os.getenv(name, "").strip()
     if not value:
         raise ConfigError(f"Variable d'environnement {name} manquante : {hint} (voir backend/.env.example).")
@@ -55,6 +58,7 @@ def _required(name: str, hint: str) -> str:
 
 @lru_cache
 def get_settings() -> Settings:
+    # Loads all the app settings from the .env file
     database_url = normalize_database_url(_required("DATABASE_URL", "URL de connexion MySQL"))
     jwt_secret = _required("JWT_SECRET", "clé secrète pour signer les jetons JWT")
     origins = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]

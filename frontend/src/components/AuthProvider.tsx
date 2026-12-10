@@ -5,6 +5,7 @@ import { AuthContext, type AuthContextValue } from '../lib/auth'
 import type { User } from '../types'
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
+  // Keeps the logged-in user and shares it with the whole app (login / logout)
   const navigate = useNavigate()
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(() => tokenStore.get() !== null)

@@ -9,6 +9,7 @@ import { useApi } from '../lib/useApi'
 import type { Offer } from '../types'
 
 const HOME = { code: 'CMN', city: 'Casablanca' }
+// Builds the link to search flights to a destination
 const vols = (destination: string) => `/vols?${new URLSearchParams({ origin: HOME.code, destination })}`
 
 const GAP = 16
@@ -26,6 +27,7 @@ function RouteRow({
   value: string
   children?: ReactNode
 }) {
+  // Departure / arrival line of the search form
   return (
     <div className="relative flex h-[72px] items-center gap-3 px-4">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/80 bg-white/60">
@@ -42,6 +44,7 @@ function RouteRow({
 }
 
 function OfferCard({ offer, onOpen }: { offer: Offer; onOpen: () => void }) {
+  // Card showing a travel offer
   const [broken, setBroken] = useState(false)
   const city = offer.destination.city
   const photo = offer.imagePath
@@ -78,6 +81,7 @@ function OfferCard({ offer, onOpen }: { offer: Offer; onOpen: () => void }) {
 }
 
 export default function FlightSearchForm() {
+  // Flight search page (form + offers)
   const navigate = useNavigate()
   const [roundTrip, setRoundTrip] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
@@ -95,6 +99,7 @@ export default function FlightSearchForm() {
   const city = destinations.find((d) => d.code === dest)?.city ?? next.data?.flight.destination.city ?? ''
   const dateLabel = next.data ? formatDate(next.data.flight.departsAt) : 'Toutes les dates'
 
+  // Style of the tab buttons (active or not)
   const seg = (active: boolean) =>
     `h-[52px] flex-1 rounded-full text-body ${
       active

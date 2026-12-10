@@ -19,6 +19,7 @@ const items: Item[] = [
 ]
 
 export default function Settings() {
+  // Settings page
   const { logout } = useAuth()
   const [open, setOpen] = useState<Item | null>(null)
   const profile = useApi(getProfile, [])

@@ -41,6 +41,7 @@ const row2: Tile[] = [
 ]
 
 function QuickTile({ to, label, icon: Icon }: Tile) {
+  // A shortcut tile on the home page
   return (
     <Link
       to={to}
@@ -53,6 +54,7 @@ function QuickTile({ to, label, icon: Icon }: Tile) {
 }
 
 export default function Home() {
+  // Home page: next flight and shortcuts
   const navigate = useNavigate()
   const profile = useApi(getProfile, [])
   const next = useApi(getNextFlight, [])

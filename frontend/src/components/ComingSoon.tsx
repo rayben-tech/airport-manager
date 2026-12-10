@@ -10,6 +10,7 @@ interface Props {
 
 /** Frosted placeholder card for screens and sections that are not built yet. */
 export default function ComingSoon({ title, text = 'Cette section sera bientôt disponible.', icon = Sparkles, onBack }: Props) {
+  // Shows a 'coming soon' message for unfinished sections
   return (
     <div className="frost-card mx-auto flex max-w-sm flex-col items-center px-6 py-8 text-center">
       <span className="flex h-[72px] w-[72px] items-center justify-center rounded-tile-lg bg-primary/12 text-primary">

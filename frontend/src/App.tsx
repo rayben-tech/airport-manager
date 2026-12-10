@@ -16,6 +16,7 @@ import Services from './pages/Services'
 import Settings from './pages/Settings'
 
 function App() {
+  // Lists every page of the app and the URL that opens it
   return (
     <AuthProvider>
       <Routes>

@@ -24,10 +24,13 @@ const statusChips: { label: string; value: 'all' | FlightStatus }[] = [
 ]
 
 /** Country of the other end of the route (CMN is always one side). */
+// Gets the country of a flight's other city
 const flightCountry = (f: FlightSummary) => (f.direction === 'departure' ? f.destination.country : f.origin.country)
+// Removes duplicates and sorts a list
 const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'fr'))
 
 function Select({ label, value, onChange, all, options }: { label: string; value: string; onChange: (v: string) => void; all: string; options: string[] }) {
+  // Dropdown list used as a filter
   return (
     <label className="glass-light relative flex h-10 min-w-0 flex-1 items-center rounded-full pl-4 pr-9 text-ink">
       <span className="truncate text-label font-semibold">{value || all}</span>
@@ -45,6 +48,7 @@ function Select({ label, value, onChange, all, options }: { label: string; value
 const NO_RESULTS: SearchResult = { flights: [], shops: [], gates: [] }
 
 export default function SearchPage() {
+  // Search page with filters
   const [params] = useSearchParams()
   const [query, setQuery] = useState(params.get('q') ?? '')
   const [direction, setDirection] = useState<'all' | Direction>('all')
@@ -66,6 +70,7 @@ export default function SearchPage() {
   const filtersActive = direction !== 'all' || status !== 'all' || country !== '' || airline !== ''
 
   const reset = () => {
+    // Clears all the filters
     setDirection('all')
     setStatus('all')
     setCountry('')

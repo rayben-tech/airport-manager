@@ -54,6 +54,7 @@ class RegisterIn(Camel):
     @field_validator("email")
     @classmethod
     def valid_email(cls, v: str) -> str:
+        # Checks the email is valid
         v = v.strip().lower()
         if not EMAIL_RE.match(v):
             raise ValueError("Adresse email invalide.")
@@ -62,6 +63,7 @@ class RegisterIn(Camel):
     @field_validator("password")
     @classmethod
     def bcrypt_limit(cls, v: str) -> str:
+        # Checks the password is not too long for bcrypt
         if len(v.encode("utf-8")) > 72:
             raise ValueError("Le mot de passe ne doit pas dépasser 72 octets.")
         return v
@@ -378,6 +380,7 @@ class ShopIn(Camel):
 
     @model_validator(mode="after")
     def hours(self) -> "ShopIn":
+        # Checks a shop closes after it opens
         if self.closes_at <= self.opens_at:
             raise ValueError("L'heure de fermeture doit être après l'heure d'ouverture.")
         return self
@@ -425,6 +428,7 @@ class FlightIn(Camel):
 
     @model_validator(mode="after")
     def coherent(self) -> "FlightIn":
+        # Checks a flight's data makes sense (arrival after departure...)
         if self.arrives_at <= self.departs_at:
             raise ValueError("L'arrivée doit être après le départ.")
         if self.origin_airport_id == self.destination_airport_id:
@@ -455,6 +459,7 @@ class AdminUserOut(UserOut):
 
 # ---------------------------------------------------------------- eager loading + serializers (no N+1 queries)
 def flight_load_options(detail: bool = False) -> list:
+    # What to load together with a flight (airline, airports, gate...)
     opts = [
         joinedload(m.Flight.airline),
         joinedload(m.Flight.origin),
@@ -468,10 +473,12 @@ def flight_load_options(detail: bool = False) -> list:
 
 
 def location_load_options() -> list:
+    # What to load together with a place
     return [joinedload(m.Location.terminal), joinedload(m.Location.gate), joinedload(m.Location.shop), joinedload(m.Location.belt)]
 
 
 def flight_summary(f: m.Flight) -> FlightSummary:
+    # Converts a flight into its short version for the API
     gate_location = f.gate.location if f.gate else None
     return FlightSummary(
         id=f.id, flight_number=f.flight_number, direction=f.direction, status=f.status, departs_at=f.departs_at,
@@ -484,6 +491,7 @@ def flight_summary(f: m.Flight) -> FlightSummary:
 
 
 def location_out(loc: m.Location, now: datetime, cls: type[LocationOut] = LocationOut, **extra: object) -> LocationOut:
+    # Converts a place into its API version
     shop = None
     if loc.shop:
         t = now.time()
@@ -497,6 +505,7 @@ def location_out(loc: m.Location, now: datetime, cls: type[LocationOut] = Locati
 
 
 def flight_detail(f: m.Flight, now: datetime) -> FlightDetail:
+    # Converts a flight into its detailed version for the API
     base = flight_summary(f).model_dump()
     gate = None
     if f.gate:
@@ -511,6 +520,7 @@ def flight_detail(f: m.Flight, now: datetime) -> FlightDetail:
 
 
 def booking_out(b: m.Booking) -> BookingOut:
+    # Converts a booking into its API version
     return BookingOut(
         id=b.id, booking_ref=b.booking_ref, seat=b.seat, cabin_class=b.cabin_class, status=b.status, ticket_code=b.ticket_code,
         checked_in_at=b.checked_in_at, created_at=b.created_at, flight=flight_summary(b.flight),

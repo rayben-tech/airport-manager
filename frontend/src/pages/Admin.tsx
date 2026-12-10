@@ -46,6 +46,7 @@ const STATUS_COLOR: Record<FlightStatus, string> = {
 }
 
 function Dashboard({ stats }: { stats: AdminStats }) {
+  // Admin dashboard: stats, flight status chart and top gates
   const cards: { label: string; value: number; icon: LucideIcon; tile: string }[] = [
     { label: 'Vols au total', value: stats.total, icon: Plane, tile: 'bg-primary/12 text-primary' },
     { label: 'Départs', value: stats.departures, icon: PlaneTakeoff, tile: 'bg-green-500/15 text-green-600' },
@@ -129,6 +130,7 @@ function Dashboard({ stats }: { stats: AdminStats }) {
 }
 
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
+  // Reusable table with a header row
   return (
     <div className="frost-card overflow-hidden rounded-panel">
       <table className="w-full text-left text-body">
@@ -148,12 +150,14 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
 }
 
 function Loading({ state, children }: { state: ApiState<unknown>; children: ReactNode }) {
+  // Shows a loader or an error until the data is ready
   if (state.loading) return <Skeleton className="h-96 rounded-panel" />
   if (state.error) return <ErrorCard message={state.error.message} onRetry={state.reload} className="mx-auto max-w-md rounded-panel" />
   return <>{children}</>
 }
 
 function FlightsTable({ flights }: { flights: FlightPage }) {
+  // Table of all flights
   if (!flights.items.length) return <EmptyState icon={Plane} title="Aucun vol ce jour-là" className="mx-auto max-w-md" />
   return (
     <Table head={['Vol', 'Compagnie', 'Trajet', 'Heure', 'Porte', 'Statut']}>
@@ -176,6 +180,7 @@ function FlightsTable({ flights }: { flights: FlightPage }) {
 }
 
 export default function Admin() {
+  // Admin page: side menu + the selected section
   const { logout } = useAuth()
   const [active, setActive] = useState('Tableau de bord')
   const current = menu.find((m) => m.label === active) ?? menu[0]

@@ -18,6 +18,7 @@ def list_locations(
     level: int | None = Query(None, ge=0, le=2, description="Niveau (0, 1 ou 2)"),
     q: str | None = Query(None, min_length=1, max_length=60),
 ) -> list[LocationOut]:
+    # Lists the airport's places (with filters)
     stmt = select(Location).options(*location_load_options()).order_by(Location.floor_level.desc(), Location.name)
     if type_:
         stmt = stmt.where(Location.location_type == type_)
@@ -30,6 +31,7 @@ def list_locations(
 
 @router.get("/locations/{location_id}", response_model=LocationDetail, summary="Détail d'un lieu (vols à venir pour une porte)")
 def get_location(location_id: int, db: DbSession, now: Now) -> LocationDetail:
+    # Gets the details of one place
     loc = db.scalar(select(Location).where(Location.id == location_id).options(*location_load_options()))
     if loc is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Lieu introuvable.")
@@ -48,6 +50,7 @@ def get_location(location_id: int, db: DbSession, now: Now) -> LocationDetail:
 
 @router.get("/shops", response_model=list[LocationOut], summary="Commerces, restaurants et services")
 def list_shops(db: DbSession, now: Now, category: ShopCategory | None = None) -> list[LocationOut]:
+    # Lists the shops
     stmt = select(Location).join(Shop, Shop.location_id == Location.id).options(*location_load_options()).order_by(Location.name)
     if category:
         stmt = stmt.where(Shop.category == category)
@@ -56,6 +59,7 @@ def list_shops(db: DbSession, now: Now, category: ShopCategory | None = None) ->
 
 @router.get("/search", response_model=SearchOut, summary="Recherche globale (vols, commerces, portes)")
 def search(db: DbSession, now: Now, q: str = Query(min_length=1, max_length=60)) -> SearchOut:
+    # Searches flights and places
     pattern = like(q.strip())
     # same matching rules as GET /flights?q=
     flights = list_flights(db=db, direction=None, status_=None, day=None, origin=None, destination=None, q=q, page=1, page_size=10).items

@@ -25,6 +25,7 @@ BAG_STATUSES = ("registered", "screened", "loaded", "delivered")
 
 
 def enum(*values: str) -> Enum:
+    # Creates a MySQL ENUM column type
     return Enum(*values, native_enum=True, create_constraint=False, validate_strings=True)
 
 

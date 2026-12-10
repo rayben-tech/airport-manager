@@ -2,6 +2,7 @@ const N = 21
 
 /** Decorative QR-like pattern, deterministic for a given seed. */
 function cells(seed: string) {
+  // Builds the squares of a fake QR code from a text
   let h = 0
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0
   const out: [number, number][] = []
@@ -29,6 +30,7 @@ function cells(seed: string) {
 }
 
 export default function QrCode({ seed, size = 96 }: { seed: string; size?: number }) {
+  // Draws the (decorative) QR code of a boarding pass
   return (
     <svg width={size} height={size} viewBox={`-1.5 -1.5 ${N + 3} ${N + 3}`} className="rounded-lg bg-white" role="img" aria-label="QR code du billet">
       {cells(seed).map(([x, y]) => (

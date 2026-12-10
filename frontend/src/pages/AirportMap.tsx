@@ -76,7 +76,9 @@ interface Place {
 }
 
 /** Security checkpoint and entrance are drawn by the plan itself, not as pins. */
+// Checks if a place should get a pin on the map
 const isPin = (l: Location) => l.locationType !== 'checkpoint' && l.locationType !== 'entrance'
+// Turns a place from the API into a map place
 const toPlace = (l: Location): Place => ({
   id: String(l.id),
   locationId: l.id,
@@ -88,6 +90,7 @@ const toPlace = (l: Location): Place => ({
   y: l.y,
   terminal: l.terminal.name,
 })
+// Keeps a floor number between 0 and 2
 const asLevel = (n: number): Level => (n <= 0 ? 0 : n >= 2 ? 2 : 1)
 
 const filters = [
@@ -98,6 +101,7 @@ const filters = [
 ] as const
 type FilterKey = (typeof filters)[number]['key']
 
+// Checks if a place matches the selected filter
 const matchesFilter = (p: Place, f: FilterKey) =>
   f === 'all' ||
   (f === 'gate' && p.kind === 'gate') ||
@@ -142,23 +146,32 @@ type Gesture =
 
 /** Keep the plan covering the visible band (or inside it when it is smaller). */
 function clampAxis(t: number, content: number, lo: number, hi: number) {
+  // Stops the map from being dragged too far
   return content >= hi - lo ? Math.min(lo, Math.max(hi - content, t)) : Math.min(hi - content, Math.max(lo, t))
 }
 
 // ---------------------------------------------------------------- collision layout
 
 /** Pin diameter on screen: 20px at the initial fit, growing to 30px at 2×. */
+// Pin size depending on the zoom
 const pinPx = (z: number) => Math.min(30, Math.max(20, 20 + (z - 1) * 10))
+// Estimated width of a pin label
 const labelWidth = (name: string) => name.length * 6.4 + 8
+// Estimated width of a zone label
 const zoneWidth = (label: string) => label.length * 6.3 + 6
+// Text of the 'You are here' bubble
 const userBubbleText = (level: Level) => `Vous êtes ici${level !== USER_LEVEL ? ` (N${USER_LEVEL})` : ''}`
+// Importance of a place (gates first)
 const priority = (p: Place) => (p.kind === 'gate' ? 3 : p.kind === 'service' ? 1 : 2)
 
 type Shape = { kind: 'circle'; x: number; y: number; r: number } | { kind: 'rect'; x: number; y: number; hw: number; hh: number }
+// Creates a circle shape (for overlap checks)
 const circle = (x: number, y: number, r: number): Shape => ({ kind: 'circle', x, y, r })
+// Creates a rectangle shape (for overlap checks)
 const box = (x: number, y: number, hw: number, hh: number): Shape => ({ kind: 'rect', x, y, hw, hh })
 
 function hits(a: Shape, b: Shape, pad = 2): boolean {
+  // Checks if two shapes overlap
   if (a.kind === 'circle' && b.kind === 'circle') return Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r + pad
   if (a.kind === 'rect' && b.kind === 'rect') return Math.abs(a.x - b.x) < a.hw + b.hw + pad && Math.abs(a.y - b.y) < a.hh + b.hh + pad
   const c = a.kind === 'circle' ? a : (b as Extract<Shape, { kind: 'circle' }>)
@@ -180,10 +193,12 @@ interface MapLayout {
  * relative to the plan origin (the pan offset doesn't matter).
  */
 function layoutMap(visible: Place[], s: number, z: number, selectedId: string | null, forced: Set<string>, level: Level, user: Point | undefined): MapLayout {
+  // Decides which pins and labels to show so nothing overlaps
   const placed: Shape[] = []
   const labelShapes: Shape[] = []
   const modes = new Map<string, PinMode>()
   const labels = new Set<string>()
+  // Checks a shape doesn't overlap anything already placed
   const clear = (sh: Shape, pad = 2) => !placed.some((o) => hits(sh, o, pad)) && !labelShapes.some((o) => hits(sh, o, pad))
 
   // fixed markers first: "Vous êtes ici" (dot + bubble above), transit symbols, entrance
@@ -254,6 +269,7 @@ function layoutMap(visible: Place[], s: number, z: number, selectedId: string | 
 // ---------------------------------------------------------------- pins
 
 function Pin({ place, mode, selected, gateText }: { place: Place; mode: PinMode; selected: boolean; gateText: boolean }) {
+  // A pin on the map
   const style = kindStyle[place.kind]
   const common = { 'data-pin': place.id, 'aria-label': place.name, type: 'button' as const }
 
@@ -300,6 +316,7 @@ function Pin({ place, mode, selected, gateText }: { place: Place; mode: PinMode;
 }
 
 function PinLabel({ place, selected }: { place: Place; selected: boolean }) {
+  // The name label next to a pin
   return (
     <span
       className={`map-label map-pin pointer-events-none absolute whitespace-nowrap font-bold ${selected ? 'text-body text-ink' : `text-[11px] ${kindStyle[place.kind].label}`}`}
@@ -321,6 +338,7 @@ function PinLabel({ place, selected }: { place: Place; selected: boolean }) {
 // ---------------------------------------------------------------- sheet
 
 function GateFlights({ flights }: { flights: FlightSummary[] }) {
+  // Flights leaving from a gate
   return (
     <div className="mt-4 rounded-tile-lg border border-white/80 bg-white/60 p-3">
       <p className="flex items-center gap-2 text-label font-bold">
@@ -347,6 +365,7 @@ function GateFlights({ flights }: { flights: FlightSummary[] }) {
 }
 
 function PlaceInfo({ place, detail }: { place: Place; detail: LocationDetail }) {
+  // Info about a place (hours, floor...)
   return (
     <div className="mt-4 space-y-2 rounded-tile-lg border border-white/80 bg-white/60 p-3 text-body">
       <p className="flex items-center gap-2 font-bold">
@@ -371,6 +390,7 @@ function PlaceInfo({ place, detail }: { place: Place; detail: LocationDetail }) 
 // ---------------------------------------------------------------- page
 
 export default function AirportMap() {
+  // Airport map page: zoom, move, filters, search and directions
   const [params] = useSearchParams()
   const rootRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -424,6 +444,7 @@ export default function AirportMap() {
   const detailState = useApi(() => (detailId ? getLocation(detailId) : Promise.resolve(null)), [detailId])
 
   const sheetH = selected ? (sheet === 'expanded' ? Math.round(size.h * 0.55) : PEEK) : 0
+  // Bottom of the visible map area (above the info panel)
   const bandBottom = (h: number, sh: number) => (sh ? h - SHEET_BOTTOM - sh - 8 : h - FIT_BOTTOM)
 
   // latest layout values for the imperative handlers (synced before effects and events run)
@@ -434,12 +455,14 @@ export default function AirportMap() {
 
   /** The whole plan, centered in the free area: below the chips, above the navbar, left of the controls. */
   const fitAllView = (): View => {
+    // Calculates the zoom that shows the whole map
     const { w, h } = layout.current
     const areaW = w - RIGHT_RAIL - 16
     const areaH = h - FIT_BOTTOM - TOP_BAND
     const s = Math.min(areaW / PLAN_W, areaH / PLAN_H)
     return { s, x: 16 + (areaW - PLAN_W * s) / 2, y: TOP_BAND + (areaH - PLAN_H * s) / 2 }
   }
+  // Zoom level that shows the whole map
   const fitScale = () => fitAllView().s
 
   const clampView = useCallback((v: View, sh = layout.current.sheetH): View => {
@@ -534,6 +557,7 @@ export default function AirportMap() {
   }, [])
 
   const changeLevel = (l: Level) => {
+    // Changes the floor shown on the map
     setLevel(l)
     if (selected && selected.level !== l) deselect()
   }
@@ -576,6 +600,7 @@ export default function AirportMap() {
     const el = viewportRef.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
+      // Zooms with the mouse wheel
       e.preventDefault()
       const r = el.getBoundingClientRect()
       zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015), false)
@@ -588,6 +613,7 @@ export default function AirportMap() {
   useEffect(() => {
     const el = chipsRef.current
     if (!el) return
+    // Shows a fade when the filter buttons overflow
     const update = () => setChipsFade(el.scrollWidth - el.clientWidth - el.scrollLeft > 4)
     const ro = new ResizeObserver(update)
     ro.observe(el)
@@ -600,11 +626,13 @@ export default function AirportMap() {
 
   // ---- pointer gestures: pan, pinch, tap ----
   const local = (e: ReactPointerEvent): Point => {
+    // Gets the finger/mouse position on the map
     const r = viewportRef.current?.getBoundingClientRect()
     return { x: e.clientX - (r?.left ?? 0), y: e.clientY - (r?.top ?? 0) }
   }
 
   const startGesture = () => {
+    // Starts a move (1 finger) or a zoom (2 fingers)
     const pts = [...pointers.current.values()]
     if (pts.length >= 2) {
       const [a, b] = pts
@@ -622,6 +650,7 @@ export default function AirportMap() {
   }
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // When the finger/mouse touches the map
     e.currentTarget.setPointerCapture(e.pointerId)
     pointers.current.set(e.pointerId, local(e))
     if (pointers.current.size === 1) {
@@ -634,6 +663,7 @@ export default function AirportMap() {
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // When the finger/mouse moves on the map (drag or zoom)
     if (!pointers.current.has(e.pointerId)) return
     pointers.current.set(e.pointerId, local(e))
     const g = gesture.current
@@ -658,6 +688,7 @@ export default function AirportMap() {
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // When the finger/mouse is released (tap on a pin)
     const g = gesture.current
     pointers.current.delete(e.pointerId)
     if (g?.mode === 'pan' && !g.moved && pointers.current.size === 0) {
@@ -669,6 +700,7 @@ export default function AirportMap() {
   }
 
   const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    // Zooms in on double click
     if ((e.target as Element).closest('[data-pin]')) return
     const r = e.currentTarget.getBoundingClientRect()
     zoomAt(e.clientX - r.left, e.clientY - r.top, 1.8, true)
@@ -676,6 +708,7 @@ export default function AirportMap() {
 
   // ---- route ----
   const startRoute = async () => {
+    // Asks the backend for the route and shows it
     if (!selected) return
     setRouting(true)
     setRouteError('')
@@ -693,8 +726,10 @@ export default function AirportMap() {
   }
 
   // ---- save / share ----
+  // Checks if a place is saved
   const isSavedId = (id: number) => savedOverride[id] ?? (savedState.data ?? []).some((l) => l.id === id)
   const toggleSaved = async (id: number) => {
+    // Saves or unsaves a place
     const next = !isSavedId(id)
     setSavedOverride((o) => ({ ...o, [id]: next }))
     try {
@@ -707,11 +742,13 @@ export default function AirportMap() {
   }
 
   const showToast = (text: string) => {
+    // Shows a short popup message
     setToast(text)
     window.setTimeout(() => setToast(''), 1800)
   }
 
   const share = async (p: Place) => {
+    // Shares a place (or copies its link)
     const url = `${window.location.origin}/carte?location=${p.locationId}`
     try {
       if (typeof navigator.share === 'function') await navigator.share({ title: p.name, url })
@@ -731,6 +768,7 @@ export default function AirportMap() {
   )
 
   const chooseResult = (p: Place) => {
+    // Opens the place chosen in the search
     setQuery('')
     ;(document.activeElement as HTMLElement | null)?.blur()
     setLevel(asLevel(p.level))
@@ -738,6 +776,7 @@ export default function AirportMap() {
   }
 
   const locate = () => {
+    // Centers the map on the user's position
     const now = Date.now()
     // double tap without a route: back to the whole-plan view
     if (now - lastLocateTap.current < 400 && !route) {
@@ -753,11 +792,13 @@ export default function AirportMap() {
   // sheet handle: a tap toggles (onClick, also works with the keyboard); a vertical drag expands, collapses or closes
   const sheetDragged = useRef(false)
   const onSheetHandleDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    // Starts dragging the info panel
     sheetDrag.current = e.clientY
     sheetDragged.current = false
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   const onSheetHandleUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    // Stops dragging the info panel (open or close it)
     if (sheetDrag.current === null) return
     const dy = e.clientY - sheetDrag.current
     sheetDrag.current = null
@@ -768,6 +809,7 @@ export default function AirportMap() {
     else deselect()
   }
   const onSheetHandleClick = () => {
+    // Opens or closes the info panel on click
     if (sheetDragged.current) {
       sheetDragged.current = false
       return

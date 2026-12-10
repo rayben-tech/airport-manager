@@ -33,6 +33,7 @@ const EMPTY: Record<BookingTab, string> = {
 
 /** Pill (top right) and status line (under the route) for a booking. */
 function bookingStatus(tab: BookingTab, flight: FlightSummary) {
+  // Finds the status text and color of a booking
   if (tab === 'cancelled' || flight.status === 'cancelled')
     return { label: 'Annulé', pill: 'bg-danger/20 text-red-700', line: 'text-red-700', dot: 'bg-danger' }
   if (tab === 'past') return { label: 'Terminé', pill: 'bg-ink/10 text-ink-soft', line: 'text-ink-soft', dot: 'bg-ink-soft' }
@@ -41,9 +42,11 @@ function bookingStatus(tab: BookingTab, flight: FlightSummary) {
   return { label: "À l'heure", pill: 'bg-success-bg/[0.22] text-green-700', line: 'text-green-600', dot: 'bg-success-bg' }
 }
 
+// Formats a weight, e.g. 23,5 kg
 const kg = (n: number) => `${String(n).replace('.', ',')} kg`
 
 function DetailRow({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  // One line of info (icon + label + value)
   return (
     <li className="flex h-9 items-center gap-3">
       <Icon size={18} strokeWidth={2} className="text-primary" />
@@ -54,6 +57,7 @@ function DetailRow({ icon: Icon, label, value }: { icon: LucideIcon; label: stri
 }
 
 function BagRow({ item, belt }: { item: BaggageItem; belt: number | null }) {
+  // One bag and its status
   const label = item.label ?? (item.bagType === 'cabin' ? 'Bagage cabine' : 'Bagage en soute')
   const note = item.sizeCm ? `(${item.sizeCm.replace(/\s*x\s*/g, ' × ')} cm)` : item.bagType === 'checked' && belt ? `(Tapis ${belt})` : null
   return (
@@ -71,6 +75,7 @@ function BagRow({ item, belt }: { item: BaggageItem; belt: number | null }) {
 }
 
 function Expanded({ booking }: { booking: Booking }) {
+  // Extra details shown when a trip is opened
   const [bagsOpen, setBagsOpen] = useState(true)
   const flight = booking.flight
 
@@ -122,6 +127,7 @@ function Expanded({ booking }: { booking: Booking }) {
 }
 
 function TripCard({ booking, tab, open, onToggle }: { booking: Booking; tab: BookingTab; open: boolean; onToggle: () => void }) {
+  // Card of one trip (can be opened/closed)
   const flight = booking.flight
   const status = bookingStatus(tab, flight)
   const { day, month } = formatDayMonth(flight.departsAt)
@@ -167,6 +173,7 @@ function TripCard({ booking, tab, open, onToggle }: { booking: Booking; tab: Boo
 }
 
 export default function MyFlights() {
+  // My flights page (upcoming / past / cancelled)
   const [params, setParams] = useSearchParams()
   const origin = params.get('origin')
   const destination = params.get('destination')

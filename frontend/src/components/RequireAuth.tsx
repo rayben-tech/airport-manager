@@ -5,6 +5,7 @@ import { Skeleton } from './States'
 
 /** Route guard: login required, and optionally a role (otherwise back to /). */
 export default function RequireAuth({ role }: { role?: UserRole }) {
+  // Blocks a page if the user is not logged in (or not admin)
   const { user, loading } = useAuth()
   const location = useLocation()
 

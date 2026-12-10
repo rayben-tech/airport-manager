@@ -10,6 +10,7 @@ export interface PlaceVisual {
 }
 
 export function placeKind(loc: Location): PlaceKind {
+  // Finds the kind of a place (gate, shop, service...)
   if (loc.locationType === 'gate') return 'gate'
   if (loc.shop?.category === 'restaurant') return 'restaurant'
   if (loc.shop?.category === 'boutique') return 'boutique'
@@ -18,6 +19,7 @@ export function placeKind(loc: Location): PlaceKind {
 
 /** Service icon chosen from the place's slug (purely a display choice). */
 export function serviceIcon(loc: Location): ServiceIcon {
+  // Finds which service icon a place should use
   const s = loc.slug
   if (loc.locationType === 'baggage_belt' || s.startsWith('tapis')) return 'belt'
   if (s.startsWith('wc') || s.includes('toilettes')) return 'toilet'
@@ -30,6 +32,7 @@ export function serviceIcon(loc: Location): ServiceIcon {
   return 'info'
 }
 
+// Returns the kind and icon of a place together
 export const placeVisual = (loc: Location): PlaceVisual => ({ kind: placeKind(loc), icon: serviceIcon(loc) })
 
 /** Map pin color and label color per kind of place. */

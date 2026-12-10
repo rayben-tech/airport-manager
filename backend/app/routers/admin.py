@@ -26,6 +26,7 @@ MYSQL_ERRORS = {
 
 
 def commit(db: Session) -> None:
+    # Saves changes in the database and turns errors into clear messages
     """Commit and turn MySQL integrity errors into clear HTTP errors."""
     try:
         db.commit()
@@ -39,6 +40,7 @@ def commit(db: Session) -> None:
 # ---------------------------------------------------------------- stats
 @router.get("/stats", response_model=AdminStats, summary="Tableau de bord (calculé depuis la base)")
 def stats(db: DbSession, now: Now, day: date | None = Query(None, alias="date", description="Jour (par défaut : aujourd'hui)")) -> AdminStats:
+    # Calculates the admin dashboard stats
     day = day or now.date()
     in_day = day_condition(day)
     rows = db.execute(select(Flight.direction, Flight.status, func.count()).where(in_day).group_by(Flight.direction, Flight.status)).all()
@@ -64,21 +66,26 @@ def stats(db: DbSession, now: Now, day: date | None = Query(None, alias="date", 
 # ---------------------------------------------------------------- generic CRUD
 def crud(path: str, model: type[Base], create_schema: type[BaseModel], update_schema: type[BaseModel], out: type[BaseModel],
          label: str, order_by, before_save=None) -> None:
+    # Creates the list/get/create/update/delete routes for a table
     """GET list, GET one, POST, PUT (partial) and DELETE for one table."""
 
     def get_or_404(db: Session, item_id: int):
+        # Finds an item by id, or 404 error
         obj = db.get(model, item_id)
         if obj is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"{label} introuvable.")
         return obj
 
     def list_items(db: DbSession):
+        # Lists all items
         return list(db.scalars(select(model).order_by(order_by)).all())
 
     def get_item(item_id: int, db: DbSession):
+        # Gets one item
         return get_or_404(db, item_id)
 
     def create_item(payload: create_schema, db: DbSession):  # type: ignore[valid-type]
+        # Creates an item
         obj = model(**payload.model_dump())
         if before_save:
             before_save(obj)
@@ -88,6 +95,7 @@ def crud(path: str, model: type[Base], create_schema: type[BaseModel], update_sc
         return obj
 
     def update_item(item_id: int, payload: update_schema, db: DbSession):  # type: ignore[valid-type]
+        # Updates an item
         obj = get_or_404(db, item_id)
         for key, value in payload.model_dump(exclude_unset=True).items():
             setattr(obj, key, value)
@@ -98,6 +106,7 @@ def crud(path: str, model: type[Base], create_schema: type[BaseModel], update_sc
         return obj
 
     def delete_item(item_id: int, db: DbSession) -> Response:
+        # Deletes an item
         db.delete(get_or_404(db, item_id))
         commit(db)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -114,6 +123,7 @@ def crud(path: str, model: type[Base], create_schema: type[BaseModel], update_sc
 
 
 def check_flight(f: Flight) -> None:
+    # Checks a flight is valid and calculates its duration
     if f.arrives_at <= f.departs_at:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "L'arrivée doit être après le départ.")
     if f.origin_airport_id == f.destination_airport_id:
@@ -122,6 +132,7 @@ def check_flight(f: Flight) -> None:
 
 
 def check_shop(s: Shop) -> None:
+    # Checks a shop's hours are valid
     if s.closes_at <= s.opens_at:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "L'heure de fermeture doit être après l'heure d'ouverture.")
 
@@ -137,6 +148,7 @@ crud("shops", Shop, ShopIn, ShopUpdate, ShopAdminOut, "Commerce", Shop.id, befor
 # ---------------------------------------------------------------- users (read only, never the password hash)
 @router.get("/users", response_model=list[AdminUserOut], summary="Utilisateurs (lecture seule)")
 def list_users(db: DbSession) -> list[AdminUserOut]:
+    # Lists all users
     users = db.scalars(select(User).options(selectinload(User.passenger), selectinload(User.employee)).order_by(User.id)).all()
     return [
         AdminUserOut(id=u.id, email=u.email, first_name=u.first_name, last_name=u.last_name, user_role=u.user_role, created_at=u.created_at,

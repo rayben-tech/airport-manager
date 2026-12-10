@@ -13,6 +13,7 @@ const right: Tab[] = [
 ]
 
 function Item({ to, label, icon: Icon }: Tab) {
+  // One button of the bottom menu (icon + label)
   return (
     <NavLink
       to={to}
@@ -35,6 +36,7 @@ function Item({ to, label, icon: Icon }: Tab) {
 }
 
 export default function Navbar() {
+  // The bottom navigation menu
   return (
     <nav className="glass-light absolute inset-x-4 bottom-4 z-20 flex h-16 items-center rounded-nav pt-2 [--glass-light-bg:rgba(255,255,255,0.65)]">
       <div className="flex flex-1 justify-evenly">

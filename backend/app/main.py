@@ -32,6 +32,7 @@ DEFAULT_MESSAGES = {404: "Ressource introuvable.", 405: "Méthode non autorisée
 
 @app.exception_handler(StarletteHTTPException)
 async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    # Sends HTTP errors back as JSON
     detail = exc.detail if isinstance(exc.detail, str) and exc.detail not in ("Not Found", "Method Not Allowed") else None
     return JSONResponse({"detail": detail or DEFAULT_MESSAGES.get(exc.status_code, "Erreur.")}, status_code=exc.status_code,
                         headers=getattr(exc, "headers", None))
@@ -39,6 +40,7 @@ async def http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    # Sends invalid data errors back as a clear message
     errors = [{"champ": ".".join(str(p) for p in e.get("loc", ()) if p != "body"), "message": str(e.get("msg", "")).replace("Value error, ", "")}
               for e in exc.errors()]
     return JSONResponse({"detail": "Données invalides.", "erreurs": errors}, status_code=status.HTTP_422_UNPROCESSABLE_ENTITY)
@@ -46,11 +48,13 @@ async def validation_error(_: Request, exc: RequestValidationError) -> JSONRespo
 
 @app.exception_handler(SQLAlchemyError)
 async def database_error(_: Request, exc: SQLAlchemyError) -> JSONResponse:
+    # Sends database errors back as a clear message
     return JSONResponse({"detail": "Erreur de base de données. Réessayez plus tard."}, status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
 
 
 @app.get("/api/health", tags=["Santé"], summary="État de l'API et de la base de données")
 def health() -> JSONResponse:
+    # Checks that the server is running
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))

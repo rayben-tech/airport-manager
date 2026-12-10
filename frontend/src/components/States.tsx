@@ -4,11 +4,13 @@ import { Duotone } from './icons'
 
 /** Shimmering frosted placeholder block. */
 export function Skeleton({ className = '' }: { className?: string }) {
+  // Grey placeholder shown while data is loading
   return <div className={`skeleton rounded-card ${className}`} aria-hidden />
 }
 
 /** Frosted error card with the server's French message and a retry button. */
 export function ErrorCard({ message, onRetry, className = '' }: { message: string; onRetry?: () => void; className?: string }) {
+  // Error message with a 'retry' button
   return (
     <div role="alert" className={`frost-card flex flex-col items-center px-6 py-6 text-center ${className}`}>
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-danger/12 text-red-600">
@@ -30,6 +32,7 @@ export function ErrorCard({ message, onRetry, className = '' }: { message: strin
 
 /** Friendly empty state. */
 export function EmptyState({ icon, title, text, action, className = '' }: { icon: LucideIcon; title: string; text?: string; action?: ReactNode; className?: string }) {
+  // Message shown when a list is empty
   return (
     <div className={`frost-card flex flex-col items-center px-6 py-7 text-center ${className}`}>
       <span className="flex h-14 w-14 items-center justify-center rounded-tile-lg bg-primary/12 text-primary">

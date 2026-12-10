@@ -5,6 +5,7 @@ import { ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
 export default function Login() {
+  // Login page
   const { user, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -17,6 +18,7 @@ export default function Login() {
   if (user) return <Navigate to={user.userRole === 'admin' ? '/admin' : (from ?? '/')} replace />
 
   const submit = async (e: FormEvent) => {
+    // Sends the login form and redirects if it works
     e.preventDefault()
     setError('')
     setSubmitting(true)

@@ -15,6 +15,7 @@ const serviceIcons: Record<ServiceIcon, LucideIcon> = {
 }
 
 function iconFor(place: PlaceVisual): LucideIcon {
+  // Picks the right icon for a place (shop, restaurant, gate...)
   if (place.kind === 'gate') return Plane
   if (place.kind === 'restaurant') return Utensils
   if (place.kind === 'boutique') return ShoppingBag
@@ -23,5 +24,6 @@ function iconFor(place: PlaceVisual): LucideIcon {
 
 /** Duotone icon for a place; `solid` drops the tint (white icons on colored pins). */
 export default function PlaceIcon({ place, size = 22, solid = false }: { place: PlaceVisual; size?: number; solid?: boolean }) {
+  // Shows the icon of a place
   return <Duotone icon={iconFor(place)} size={size} plain={solid} />
 }

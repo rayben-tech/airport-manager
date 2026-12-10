@@ -12,6 +12,7 @@ import { useApi } from '../lib/useApi'
 const violetTile = 'bg-linear-to-br from-primary to-bag-to'
 
 function Stat({ tile, icon, value, label }: { tile: string; icon: ReactNode; value: number | string; label: string }) {
+  // One statistic box (number + label)
   return (
     <div className="flex flex-col items-center py-1">
       <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${tile}`}>{icon}</span>
@@ -22,6 +23,7 @@ function Stat({ tile, icon, value, label }: { tile: string; icon: ReactNode; val
 }
 
 export default function Profile() {
+  // Profile page
   const profile = useApi(getProfile, [])
   const next = useApi(getNextFlight, [])
   const p = profile.data

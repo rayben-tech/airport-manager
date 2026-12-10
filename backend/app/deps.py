@@ -19,6 +19,7 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 
 def get_now() -> datetime:
+    # Gives the current time
     return get_settings().now()
 
 
@@ -26,6 +27,7 @@ Now = Annotated[datetime, Depends(get_now)]
 
 
 def require_user(db: DbSession, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]) -> User:
+    # Gets the logged-in user from the JWT token (401 if none)
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Authentification requise.", headers={"WWW-Authenticate": "Bearer"})
     try:
@@ -43,6 +45,7 @@ CurrentUser = Annotated[User, Depends(require_user)]
 
 
 def require_admin(user: CurrentUser) -> User:
+    # Only lets admins in (403 otherwise)
     if user.user_role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Accès réservé aux administrateurs.")
     return user
