@@ -18,6 +18,7 @@ const right: Tab[] = [
 ]
 
 function Item({ to, label, icon: Icon }: Tab) {
+  // One button of the bottom menu (icon + label)
   const { t } = useTranslation()
   return (
     <NavLink
@@ -41,6 +42,7 @@ function Item({ to, label, icon: Icon }: Tab) {
 }
 
 export default function Navbar() {
+  // The bottom navigation menu
   const { t } = useTranslation()
   const { user } = useAuth()
   const location = useLocation()

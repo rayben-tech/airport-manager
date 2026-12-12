@@ -3,6 +3,7 @@ import PageHeader from '../components/PageHeader'
 import { HelpSection } from './Settings'
 
 export default function Help() {
+  // Help page
   return (
     <main className="px-5 pb-8">
       <PageHeader title="Aide & Support" />

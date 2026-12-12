@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { LanguageSelect, useTranslation } from '../lib/i18n'
 
 export default function Register() {
+  // Sign-up page
   const { t } = useTranslation()
   const { user, register } = useAuth()
   const navigate = useNavigate()
@@ -23,6 +24,7 @@ export default function Register() {
   if (user) return <Navigate to={user.userRole === 'admin' ? '/admin' : (from ?? '/')} replace />
 
   async function submit(event: FormEvent<HTMLFormElement>) {
+    // Sends the form
     event.preventDefault()
     setError('')
     if (password !== confirmPassword) {

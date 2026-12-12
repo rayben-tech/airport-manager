@@ -6,6 +6,7 @@ import { isGuestMode } from '../lib/guestMode'
 
 /** Route guard: login required, and optionally a role (otherwise back to /). */
 export default function RequireAuth({ role, allowGuest = false }: { role?: UserRole; allowGuest?: boolean }) {
+  // Blocks a page if the user is not logged in (or not admin)
   const { user, loading } = useAuth()
   const location = useLocation()
 

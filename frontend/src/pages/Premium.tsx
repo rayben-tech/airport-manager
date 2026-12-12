@@ -18,6 +18,7 @@ const plans: { id: DemoPlanId; name: string; price: number; period: string; dura
 const dateLabel = (value: string) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date(value))
 
 function PremiumTravelDashboard({ profile }: { profile: Profile }) {
+  // Premium member dashboard
   const bookings = useApi(() => getBookings('upcoming'), [])
   const saved = useApi(getSavedLocations, [])
   const nextBooking = bookings.data?.[0]
@@ -68,6 +69,7 @@ function PremiumTravelDashboard({ profile }: { profile: Profile }) {
 }
 
 function PremiumPreview() {
+  // Preview of the premium offer
   return (
     <section className="frost-card mt-4 rounded-panel p-5">
       <div className="flex items-center gap-2 text-primary"><Sparkles size={19} /><p className="text-label font-bold uppercase tracking-wide">Espace fidélité</p></div>
@@ -83,6 +85,7 @@ function PremiumPreview() {
 }
 
 export default function Premium() {
+  // Premium page
   const profile = useApi(getProfile, [])
   const demoBuild = import.meta.env.DEV
   const membership = useDemoMembership(demoBuild ? profile.data?.id ?? null : null)
@@ -95,6 +98,7 @@ export default function Premium() {
   const showDemoDashboard = demoBuild && membership !== null
 
   function confirmDemoPayment() {
+    // Confirms the demo payment
     if (!selected) return
     setError('')
     try {
@@ -109,6 +113,7 @@ export default function Premium() {
   }
 
   function removeDemoMembership() {
+    // Removes the demo membership
     try {
       if (!profile.data) throw new Error('Profil indisponible.')
       cancelDemoMembership(profile.data.id)

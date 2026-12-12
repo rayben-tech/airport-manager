@@ -10,6 +10,7 @@ import type { Offer } from '../types'
 import { useTranslation } from '../lib/i18n'
 
 const HOME = { code: 'CMN', city: 'Casablanca' }
+// Builds the link to search flights to a destination
 const vols = (destination: string) => `/recherche?${new URLSearchParams({ q: destination })}`
 
 const GAP = 16
@@ -27,6 +28,7 @@ function RouteRow({
   value: string
   children?: ReactNode
 }) {
+  // Departure / arrival line of the search form
   const { t } = useTranslation()
   return (
     <div className="relative flex h-[72px] items-center gap-3 px-4">
@@ -44,6 +46,7 @@ function RouteRow({
 }
 
 function OfferCard({ offer, onOpen }: { offer: Offer; onOpen: () => void }) {
+  // Card showing a travel offer
   const [broken, setBroken] = useState(false)
   const city = offer.destination.city
   const photo = offer.imagePath
@@ -80,6 +83,7 @@ function OfferCard({ offer, onOpen }: { offer: Offer; onOpen: () => void }) {
 }
 
 export default function FlightSearchForm() {
+  // Flight search page (form + offers)
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [roundTrip, setRoundTrip] = useState(false)
@@ -98,6 +102,7 @@ export default function FlightSearchForm() {
   const city = destinations.find((d) => d.code === dest)?.city ?? next.data?.flight.destination.city ?? ''
   const dateLabel = next.data ? formatDate(next.data.flight.departsAt) : 'Toutes les dates'
 
+  // Style of the tab buttons (active or not)
   const seg = (active: boolean) =>
     `h-[52px] flex-1 rounded-full text-body ${
       active

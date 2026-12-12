@@ -9,9 +9,11 @@ import { BAG_STEP, BAG_STEPS } from '../lib/format'
 import { useApi } from '../lib/useApi'
 import { useTranslation } from '../lib/i18n'
 
+// Formats a weight, e.g. 23,5 kg
 const kg = (n: number) => `${String(n).replace('.', ',')} kg`
 
 export default function Baggage() {
+  // Baggage page: the user's bags and their status
   const { t } = useTranslation()
   const baggage = useApi(getBaggage, [])
   const data = baggage.data

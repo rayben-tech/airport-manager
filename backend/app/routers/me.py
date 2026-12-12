@@ -19,10 +19,12 @@ BOOKING_FILTER = {"upcoming": "confirmed", "past": "completed", "cancelled": "ca
 
 
 def booking_options() -> list:
+    # What to load together with a booking (flight, baggage)
     return [joinedload(Booking.flight).options(*flight_load_options()), selectinload(Booking.baggage_items)]
 
 
 def _profile(db: DbSession, user: CurrentUser) -> ProfileOut:
+    # Builds the user's profile
     passenger = db.scalar(select(Passenger).where(Passenger.user_id == user.id))
     completed, confirmed, cancelled = db.execute(
         select(func.coalesce(func.sum(case((Booking.status == "completed", 1), else_=0)), 0),
@@ -40,11 +42,13 @@ def _profile(db: DbSession, user: CurrentUser) -> ProfileOut:
 
 @router.get("", response_model=ProfileOut, summary="Profil et statistiques")
 def get_profile(db: DbSession, user: CurrentUser) -> ProfileOut:
+    # Gets the user's profile
     return _profile(db, user)
 
 
 @router.put("", response_model=ProfileOut, summary="Modifier le profil")
 def update_profile(payload: ProfileUpdate, db: DbSession, user: CurrentUser) -> ProfileOut:
+    # Updates the user's profile
     data = payload.model_dump(exclude_unset=True)
     for field in ("first_name", "last_name"):
         if data.get(field):
@@ -63,6 +67,7 @@ def update_profile(payload: ProfileUpdate, db: DbSession, user: CurrentUser) -> 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT, summary="Supprimer le compte et ses données associées")
 def delete_account(payload: AccountDeleteIn, db: DbSession, user: CurrentUser, response: Response) -> Response:
+    # Deletes the user's account
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Le mot de passe actuel est incorrect.")
     # Use a SQL-level delete so MySQL's declared ON DELETE actions perform the
@@ -77,6 +82,7 @@ def delete_account(payload: AccountDeleteIn, db: DbSession, user: CurrentUser, r
 
 @router.get("/data-export", summary="Télécharger toutes les données du compte")
 def export_account_data(db: DbSession, user: CurrentUser, now: Now) -> dict[str, object]:
+    # Gives the user a copy of their data
     passenger = db.scalar(select(Passenger).where(Passenger.user_id == user.id))
     employee = db.scalar(select(Employee).where(Employee.user_id == user.id))
     bookings = db.scalars(
@@ -109,6 +115,7 @@ def export_account_data(db: DbSession, user: CurrentUser, now: Now) -> dict[str,
 
 
 def _next_booking(db: DbSession, user: CurrentUser, now: Now) -> Booking | None:
+    # Finds the user's next booking
     return db.scalar(
         select(Booking).join(Booking.flight)
         .where(Booking.user_id == user.id, Booking.status == "confirmed", Flight.departs_at >= now)
@@ -118,6 +125,7 @@ def _next_booking(db: DbSession, user: CurrentUser, now: Now) -> Booking | None:
 
 @router.get("/next-flight", response_model=BookingOut, summary="Prochain vol")
 def next_flight(db: DbSession, user: CurrentUser, now: Now) -> BookingOut:
+    # Gets the user's next flight
     booking = _next_booking(db, user, now)
     if booking is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Aucun vol à venir.")
@@ -130,6 +138,7 @@ def my_bookings(
     user: CurrentUser,
     status_: Literal["upcoming", "past", "cancelled"] = Query("upcoming", alias="status"),
 ) -> list[BookingOut]:
+    # Lists the user's bookings
     stmt = select(Booking).join(Booking.flight).where(Booking.user_id == user.id, Booking.status == BOOKING_FILTER[status_])
     stmt = stmt.order_by(Flight.departs_at if status_ == "upcoming" else Flight.departs_at.desc())
     return [booking_out(b) for b in db.scalars(stmt.options(*booking_options())).unique().all()]
@@ -137,6 +146,7 @@ def my_bookings(
 
 @router.get("/baggage", response_model=BaggageOut, summary="Bagages et tapis du prochain vol")
 def my_baggage(db: DbSession, user: CurrentUser, now: Now) -> BaggageOut:
+    # Gets the user's baggage
     booking = _next_booking(db, user, now)
     if booking is None:
         return BaggageOut(flight=None, booking_ref=None, belt_number=None, items=[])
@@ -149,6 +159,7 @@ def my_baggage(db: DbSession, user: CurrentUser, now: Now) -> BaggageOut:
 
 @router.post("/bookings/{booking_id}/check-in", response_model=BookingOut, summary="Enregistrement en ligne")
 def check_in(booking_id: int, db: DbSession, user: CurrentUser, now: Now) -> BookingOut:
+    # Checks in for a booking
     booking = db.scalar(select(Booking).where(Booking.id == booking_id, Booking.user_id == user.id).options(*booking_options()))
     if booking is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Réservation introuvable.")
@@ -168,6 +179,7 @@ def check_in(booking_id: int, db: DbSession, user: CurrentUser, now: Now) -> Boo
 # ---------------------------------------------------------------- favorites
 @router.get("/favorites", response_model=list[FlightSummary], summary="Mes vols favoris")
 def list_favorites(db: DbSession, user: CurrentUser) -> list[FlightSummary]:
+    # Lists the user's favorite flights
     flights = db.scalars(select(Flight).join(FavoriteFlight, FavoriteFlight.flight_id == Flight.id)
                          .where(FavoriteFlight.user_id == user.id).order_by(Flight.departs_at).options(*flight_load_options())).unique().all()
     return [flight_summary(f) for f in flights]
@@ -175,11 +187,13 @@ def list_favorites(db: DbSession, user: CurrentUser) -> list[FlightSummary]:
 
 @router.get("/favorites/{flight_id}", response_model=FavoriteState, summary="Ce vol est-il en favori ?")
 def is_favorite(flight_id: int, db: DbSession, user: CurrentUser) -> FavoriteState:
+    # Checks if a flight is a favorite
     return FavoriteState(flight_id=flight_id, is_favorite=db.get(FavoriteFlight, (user.id, flight_id)) is not None)
 
 
 @router.post("/favorites/{flight_id}", response_model=FavoriteState, status_code=status.HTTP_201_CREATED, summary="Ajouter aux favoris")
 def add_favorite(flight_id: int, db: DbSession, user: CurrentUser) -> FavoriteState:
+    # Adds a flight to favorites
     if db.get(Flight, flight_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Vol introuvable.")
     if db.get(FavoriteFlight, (user.id, flight_id)) is not None:
@@ -191,6 +205,7 @@ def add_favorite(flight_id: int, db: DbSession, user: CurrentUser) -> FavoriteSt
 
 @router.delete("/favorites/{flight_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Retirer des favoris")
 def remove_favorite(flight_id: int, db: DbSession, user: CurrentUser) -> Response:
+    # Removes a flight from favorites
     fav = db.get(FavoriteFlight, (user.id, flight_id))
     if fav is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ce vol n'est pas dans vos favoris.")
@@ -202,6 +217,7 @@ def remove_favorite(flight_id: int, db: DbSession, user: CurrentUser) -> Respons
 # ---------------------------------------------------------------- saved locations
 @router.get("/saved-locations", response_model=list[LocationOut], summary="Mes lieux enregistrés")
 def list_saved(db: DbSession, user: CurrentUser, now: Now) -> list[LocationOut]:
+    # Lists the user's saved places
     locs = db.scalars(select(Location).join(SavedLocation, SavedLocation.location_id == Location.id)
                       .where(SavedLocation.user_id == user.id).order_by(Location.name).options(*location_load_options())).unique().all()
     return [location_out(loc, now) for loc in locs]
@@ -209,11 +225,13 @@ def list_saved(db: DbSession, user: CurrentUser, now: Now) -> list[LocationOut]:
 
 @router.get("/saved-locations/{location_id}", response_model=SavedState, summary="Ce lieu est-il enregistré ?")
 def is_saved(location_id: int, db: DbSession, user: CurrentUser) -> SavedState:
+    # Checks if a place is saved
     return SavedState(location_id=location_id, is_saved=db.get(SavedLocation, (user.id, location_id)) is not None)
 
 
 @router.post("/saved-locations/{location_id}", response_model=SavedState, status_code=status.HTTP_201_CREATED, summary="Enregistrer un lieu")
 def save_location(location_id: int, db: DbSession, user: CurrentUser) -> SavedState:
+    # Saves a place
     if db.get(Location, location_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Lieu introuvable.")
     if db.get(SavedLocation, (user.id, location_id)) is not None:
@@ -225,6 +243,7 @@ def save_location(location_id: int, db: DbSession, user: CurrentUser) -> SavedSt
 
 @router.delete("/saved-locations/{location_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Retirer un lieu enregistré")
 def unsave_location(location_id: int, db: DbSession, user: CurrentUser) -> Response:
+    # Removes a saved place
     saved = db.get(SavedLocation, (user.id, location_id))
     if saved is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ce lieu n'est pas enregistré.")
@@ -236,6 +255,7 @@ def unsave_location(location_id: int, db: DbSession, user: CurrentUser) -> Respo
 # ---------------------------------------------------------------- notifications
 @router.get("/notifications", response_model=list[NotificationOut], summary="Mes notifications")
 def list_notifications(db: DbSession, user: CurrentUser, now: Now) -> list[Notification]:
+    # Lists the user's notifications
     active_broadcast = exists(
         select(BroadcastAlert.id).where(
             BroadcastAlert.id == Notification.broadcast_alert_id,
@@ -252,6 +272,7 @@ def list_notifications(db: DbSession, user: CurrentUser, now: Now) -> list[Notif
 
 @router.patch("/notifications/{notification_id}/read", response_model=NotificationOut, summary="Marquer comme lue")
 def read_notification(notification_id: int, db: DbSession, user: CurrentUser) -> Notification:
+    # Marks a notification as read
     n = db.scalar(select(Notification).where(Notification.id == notification_id, Notification.user_id == user.id))
     if n is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Notification introuvable.")

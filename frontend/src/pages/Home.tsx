@@ -42,6 +42,7 @@ const airportActions: Tile[] = [
 ]
 
 function QuickTile({ to, label, icon: Icon }: Tile) {
+  // A shortcut tile on the home page
   const { t } = useTranslation()
   return (
     <Link
@@ -57,6 +58,7 @@ function QuickTile({ to, label, icon: Icon }: Tile) {
 }
 
 export default function Home() {
+  // Home page: next flight and shortcuts
   const { t } = useTranslation()
   const navigate = useNavigate()
   const profile = useApi(getProfile, [])

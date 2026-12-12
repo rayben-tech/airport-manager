@@ -12,6 +12,7 @@ interface Props {
 
 /** White centered title between two 44px round glass buttons (sits on the dark top of the gradient). */
 export default function PageHeader({ title, left, right }: Props) {
+  // The title bar at the top of a page
   const navigate = useNavigate()
   const lead =
     left === undefined ? (

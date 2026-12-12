@@ -13,6 +13,7 @@ _MAX_BUCKETS = 20_000
 
 
 def enforce_auth_limit(request: Request, *, action: str, limit: int, seconds: int, identity: str = "") -> None:
+    # Limits login attempts to block spam
     """Limit attempts per observed client and (for login) account pair; never trust X-Forwarded-For here."""
     client = request.client.host if request.client else "unknown"
     digest = sha256(f"{client}\0{identity}".encode("utf-8")).hexdigest()

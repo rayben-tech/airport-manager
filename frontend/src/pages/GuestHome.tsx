@@ -13,12 +13,14 @@ const destinations = [
 ]
 
 function dateOffset(days: number) {
+  // Gives a date a number of days from today
   const date = new Date()
   date.setDate(date.getDate() + days)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
 export default function GuestHome() {
+  // Home page for guests
   const { t } = useTranslation()
   const [checkin, setCheckin] = useState(() => dateOffset(1))
   const [checkout, setCheckout] = useState(() => dateOffset(2))
@@ -26,6 +28,7 @@ export default function GuestHome() {
   useEffect(() => { enterGuestMode() }, [])
 
   function searchHotels(event: FormEvent<HTMLFormElement>) {
+    // Opens the hotel search
     event.preventDefault()
     const params = new URLSearchParams({
       ss: 'Hotels near Mohammed V International Airport, Casablanca, Morocco',

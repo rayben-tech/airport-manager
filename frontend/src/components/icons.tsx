@@ -8,6 +8,7 @@ const tint = { fill: 'currentColor', fillOpacity: 0.2 }
 const solid = { fill: 'currentColor', stroke: 'none' }
 
 function Duo({ size = 30, className, children }: IconProps & { children: ReactNode }) {
+  // Base for the two-tone icons (sets size and colors)
   return (
     <svg
       width={size}
@@ -28,6 +29,7 @@ function Duo({ size = 30, className, children }: IconProps & { children: ReactNo
 
 /** Any lucide icon rendered in the same duotone style (2px stroke, 20% tint fill); `plain` drops the tint. */
 export function Duotone({ icon: Icon, size = 24, className, plain = false }: IconProps & { icon: LucideIcon; plain?: boolean }) {
+  // Shows any lucide icon in the two-tone style
   return (
     <Icon
       size={size}
@@ -41,6 +43,7 @@ export function Duotone({ icon: Icon, size = 24, className, plain = false }: Ico
 }
 
 export function PlaneDuo(p: IconProps) {
+  // Plane icon
   return (
     <Duo {...p}>
       <path
@@ -52,6 +55,7 @@ export function PlaneDuo(p: IconProps) {
 }
 
 export function PlaneTakeoffDuo(p: IconProps) {
+  // Plane taking off icon
   return (
     <Duo {...p}>
       <path d="M2 22h20" />
@@ -64,6 +68,7 @@ export function PlaneTakeoffDuo(p: IconProps) {
 }
 
 export function PlaneLandingDuo(p: IconProps) {
+  // Plane landing icon
   return (
     <Duo {...p}>
       <path d="M2 22h20" />
@@ -76,6 +81,7 @@ export function PlaneLandingDuo(p: IconProps) {
 }
 
 export function BriefcaseDuo(p: IconProps) {
+  // Briefcase icon
   return (
     <Duo {...p}>
       <rect {...tint} x="2.5" y="7" width="19" height="14" rx="3" />
@@ -87,6 +93,7 @@ export function BriefcaseDuo(p: IconProps) {
 }
 
 export function ScanQrDuo(p: IconProps) {
+  // QR code scan icon
   return (
     <Duo {...p}>
       <path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" />
@@ -100,6 +107,7 @@ export function ScanQrDuo(p: IconProps) {
 }
 
 export function LuggageDuo(p: IconProps) {
+  // Luggage icon
   return (
     <Duo {...p}>
       <rect {...tint} x="5" y="7" width="14" height="13" rx="3" />
@@ -110,6 +118,7 @@ export function LuggageDuo(p: IconProps) {
 }
 
 export function CalendarDuo(p: IconProps) {
+  // Calendar icon
   return (
     <Duo {...p}>
       <rect {...tint} x="3" y="5" width="18" height="16" rx="3" />
@@ -128,6 +137,7 @@ export function CalendarDuo(p: IconProps) {
 }
 
 export function HeadsetDuo(p: IconProps) {
+  // Headset (customer support) icon
   return (
     <Duo {...p}>
       <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
@@ -140,6 +150,7 @@ export function HeadsetDuo(p: IconProps) {
 
 /** Solid suitcase (body filled, handle outlined), for small badges and tiles. */
 export function SuitcaseSolid({ size = 24, className }: IconProps) {
+  // Filled suitcase icon
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden>
       <path
@@ -157,6 +168,7 @@ export function SuitcaseSolid({ size = 24, className }: IconProps) {
 
 /** Map symbols where the levels connect (small line icons). */
 export function ElevatorIcon(p: IconProps) {
+  // Elevator icon
   return (
     <Duo {...p}>
       <rect {...tint} x="4" y="3" width="16" height="18" rx="3" />
@@ -166,6 +178,7 @@ export function ElevatorIcon(p: IconProps) {
 }
 
 export function EscalatorIcon(p: IconProps) {
+  // Escalator icon
   return (
     <Duo {...p}>
       <path d="M3 19h5l8-12h5" />
@@ -175,6 +188,7 @@ export function EscalatorIcon(p: IconProps) {
 }
 
 export function StairsIcon(p: IconProps) {
+  // Stairs icon
   return (
     <Duo {...p}>
       <path d="M3 20h5v-5h5v-5h5V5h3" />
@@ -183,6 +197,7 @@ export function StairsIcon(p: IconProps) {
 }
 
 export function DotsDuo(p: IconProps) {
+  // Three dots (more) icon
   return (
     <Duo {...p}>
       <circle {...solid} cx="5.5" cy="12" r="2.2" />

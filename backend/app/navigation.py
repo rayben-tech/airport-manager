@@ -18,6 +18,7 @@ class Node:
 
 
 def shortest_path(nodes: dict[int, Node], edges: list[tuple[int, int, float]], start: int, goal: int) -> tuple[list[int], float] | None:
+    # Finds the shortest walking path (Dijkstra algorithm)
     """Return (node ids from start to goal, total weight in map units), or None when unreachable."""
     graph: dict[int, list[tuple[int, float]]] = {n: [] for n in nodes}
     for a, b, w in edges:
@@ -52,12 +53,14 @@ def shortest_path(nodes: dict[int, Node], edges: list[tuple[int, int, float]], s
 
 
 def walking_time(distance_units: float) -> tuple[int, int]:
+    # Converts a distance into walking time
     """(meters, minutes) for a distance in map units; at least 1 minute."""
     meters = distance_units * METERS_PER_UNIT
     return round(meters), max(1, round(meters / WALK_SPEED / 60))
 
 
 def level_change_note(path: list[int], nodes: dict[int, Node]) -> str | None:
+    # Says if the path changes floor (elevator, stairs...)
     """French instruction when the route changes level (elevator or stairs)."""
     for a, b in zip(path, path[1:]):
         na, nb = nodes[a], nodes[b]

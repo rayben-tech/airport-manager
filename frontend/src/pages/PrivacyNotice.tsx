@@ -19,6 +19,7 @@ const privacy = {
 const complete = Object.values(privacy).every(Boolean)
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  // A titled block of text
   return (
     <section className="frost-card rounded-panel p-4">
       <h2 className="text-value font-bold text-ink">{title}</h2>
@@ -28,6 +29,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function PrivacyNotice() {
+  // Privacy notice page
   return (
     <main className="px-5 pb-8">
       <PageHeader title="Confidentialité" />

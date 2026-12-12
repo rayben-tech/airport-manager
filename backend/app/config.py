@@ -18,6 +18,7 @@ class ConfigError(RuntimeError):
 
 
 def normalize_database_url(url: str) -> str:
+    # Fixes the database URL so it uses PyMySQL
     """Accept mysql://, mysql+pymysql://, mysql+<other driver>:// (Railway gives mysql://) and use PyMySQL."""
     url = url.strip()
     if url.startswith("mysql+pymysql://"):
@@ -47,11 +48,13 @@ class Settings:
     fixed_now: datetime | None = None  # APP_NOW: freeze "now" for the demo data (2026-11-18)
 
     def now(self) -> datetime:
+        # Returns the current time (or a fixed time for the demo)
         """Current local time (naive, like the DATETIME columns), or APP_NOW when set."""
         return self.fixed_now or datetime.now()
 
 
 def _required(name: str, hint: str) -> str:
+    # Reads a required setting, error if it is missing
     value = os.getenv(name, "").strip()
     if not value:
         raise ConfigError(f"Variable d'environnement {name} manquante : {hint} (voir backend/.env.example).")
@@ -60,6 +63,7 @@ def _required(name: str, hint: str) -> str:
 
 @lru_cache
 def get_settings() -> Settings:
+    # Loads all the app settings from the .env file
     hosted_runtime = bool(os.getenv("RAILWAY_ENVIRONMENT_ID") or os.getenv("RAILWAY_PROJECT_ID") or os.getenv("PORT"))
     inferred_env = "production" if hosted_runtime else "development"
     app_env = os.getenv("APP_ENV", inferred_env).strip().lower()

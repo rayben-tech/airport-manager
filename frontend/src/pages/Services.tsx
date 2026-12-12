@@ -19,6 +19,7 @@ const filters: { label: string; category: ShopCategory | null }[] = [
 ]
 
 export default function Services() {
+  // Services page: shops and services of the airport
   const { t } = useTranslation()
   const [category, setCategory] = useState<ShopCategory | null>(null)
   const shops = useApi(() => getShops(category ?? undefined), [category])

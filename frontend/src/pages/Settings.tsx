@@ -54,6 +54,7 @@ const PREFERENCE_KEY = 'cmn.passenger-preferences'
 const DEFAULT_PREFERENCES: Preferences = { flightAlerts: true, serviceAlerts: true }
 
 function readPreferences(): Preferences {
+  // Reads the saved preferences
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(PREFERENCE_KEY) ?? 'null')
     if (typeof raw === 'object' && raw !== null) {
@@ -70,10 +71,12 @@ function readPreferences(): Preferences {
 }
 
 function errorMessage(error: unknown) {
+  // Gets a readable error message
   return error instanceof Error ? error.message : 'Une erreur est survenue. Réessayez.'
 }
 
 function ProfileSection({ profile, onSaved, onDeleted }: { profile: Profile; onSaved: () => void; onDeleted: () => void }) {
+  // Settings section: profile
   const [firstName, setFirstName] = useState(profile.firstName)
   const [lastName, setLastName] = useState(profile.lastName)
   const [phone, setPhone] = useState(profile.phone ?? '')
@@ -103,6 +106,7 @@ function ProfileSection({ profile, onSaved, onDeleted }: { profile: Profile; onS
   const passwordBytes = new TextEncoder().encode(newPassword).length
 
   async function copyEmail() {
+    // Copies the email to the clipboard
     try {
       await navigator.clipboard.writeText(profile.email)
       setEmailCopied(true)
@@ -115,6 +119,7 @@ function ProfileSection({ profile, onSaved, onDeleted }: { profile: Profile; onS
   }
 
   async function downloadProfile() {
+    // Downloads the user's data as a file
     try {
       const exportData = {
         accountData: await getAccountDataExport(),
@@ -147,6 +152,7 @@ function ProfileSection({ profile, onSaved, onDeleted }: { profile: Profile; onS
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    // Saves the profile
     event.preventDefault()
     setSaving(true)
     setProfileMessage('')
@@ -167,6 +173,7 @@ function ProfileSection({ profile, onSaved, onDeleted }: { profile: Profile; onS
   }
 
   async function savePassword(event: FormEvent<HTMLFormElement>) {
+    // Saves the new password
     event.preventDefault()
     setPasswordMessage('')
     setPasswordError('')
@@ -193,6 +200,7 @@ function ProfileSection({ profile, onSaved, onDeleted }: { profile: Profile; onS
   }
 
   async function removeAccount(event: FormEvent<HTMLFormElement>) {
+    // Deletes the account
     event.preventDefault()
     setDeletionError('')
     setDeleting(true)
@@ -295,6 +303,7 @@ function ProfileSection({ profile, onSaved, onDeleted }: { profile: Profile; onS
 }
 
 function PasswordField({ label, value, onChange, minLength, autoComplete, visible, onToggleVisibility }: { label: string; value: string; onChange: (value: string) => void; minLength?: number; autoComplete: 'current-password' | 'new-password'; visible: boolean; onToggleVisibility: () => void }) {
+  // Password input field
   const inputId = useId()
   return (
     <div>
@@ -308,16 +317,19 @@ function PasswordField({ label, value, onChange, minLength, autoComplete, visibl
 }
 
 function StatusMessage({ message, error }: { message: string; error: string }) {
+  // Success or error message
   if (error) return <p role="alert" className="rounded-2xl bg-red-100/70 px-4 py-3 text-label font-medium text-red-800">{error}</p>
   if (message) return <p role="status" className="rounded-2xl bg-emerald-100/70 px-4 py-3 text-label font-medium text-emerald-800">{message}</p>
   return null
 }
 
 function PreferencesSection() {
+  // Settings section: preferences
   const [preferences, setPreferences] = useState(readPreferences)
   const [saved, setSaved] = useState(true)
 
   function changePreference(key: keyof Preferences, checked: boolean) {
+    // Changes one preference
     const updated = { ...preferences, [key]: checked }
     setPreferences(updated)
     try {
@@ -360,6 +372,7 @@ function PreferencesSection() {
 }
 
 function NotificationsSection({ onRead }: { onRead: () => void }) {
+  // Settings section: notifications
   const notifications = useApi(getNotifications, [])
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState<number | null>(null)
@@ -367,6 +380,7 @@ function NotificationsSection({ onRead }: { onRead: () => void }) {
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
 
   async function markRead(item: Notification) {
+    // Marks one notification as read
     setBusyId(item.id)
     setActionError('')
     try {
@@ -381,6 +395,8 @@ function NotificationsSection({ onRead }: { onRead: () => void }) {
   }
 
   async function markAllRead() {
+    // Marks all notifications as read
+    // Gets the unread notifications
     const unreadItems = (notifications.data ?? []).filter((item) => !item.isRead)
     if (unreadItems.length === 0) return
     setMarkingAll(true)
@@ -401,6 +417,7 @@ function NotificationsSection({ onRead }: { onRead: () => void }) {
   if (notifications.loading) return <Skeleton className="h-48 rounded-panel" />
   if (notifications.error) return <ErrorCard message={notifications.error.message} onRetry={notifications.reload} className="rounded-panel" />
   const preferences = readPreferences()
+  // List of the available preferences
   const preferenceEntries = (notifications.data ?? []).filter((item) => {
     if (item.title.startsWith('ALERTE - ')) return true
     const flightAlert = /vol|flight|porte|gate|retard|annul|embarquement|boarding/i.test(`${item.title} ${item.body}`)
@@ -442,6 +459,7 @@ function NotificationsSection({ onRead }: { onRead: () => void }) {
 }
 
 export function HelpSection() {
+  // Settings section: help
   const [opened, setOpened] = useState<number | null>(null)
   const [query, setQuery] = useState('')
   const questions = [
@@ -493,6 +511,7 @@ export function HelpSection() {
 }
 
 function AboutSection() {
+  // Settings section: about
   return (
     <div className="frost-card rounded-panel p-5 text-center">
       <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-primary/12 text-primary"><Info size={30} /></span>
@@ -507,6 +526,7 @@ function AboutSection() {
 }
 
 function SectionContent({ section, profile, profileError, onSaved, onRead, onDeleted }: { section: SectionKey; profile: Profile | undefined; profileError: string | undefined; onSaved: () => void; onRead: () => void; onDeleted: () => void }) {
+  // Shows the selected settings section
   if (section === 'information') {
     if (profileError) return <ErrorCard message={profileError} onRetry={onSaved} className="rounded-panel" />
     if (!profile) return <Skeleton className="h-96 rounded-panel" />
@@ -519,6 +539,7 @@ function SectionContent({ section, profile, profileError, onSaved, onRead, onDel
 }
 
 export default function Settings() {
+  // Settings page
   const { logout } = useAuth()
   const [open, setOpen] = useState<Item | null>(null)
   const profile = useApi(getProfile, [])

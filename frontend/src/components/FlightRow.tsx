@@ -6,6 +6,7 @@ import AirlineLogo from './AirlineLogo'
 import StatusBadge from './StatusBadge'
 
 export default function FlightRow({ flight }: { flight: FlightSummary }) {
+  // Shows one flight as a row (time, city, airline, status)
   const departure = flight.direction === 'departure'
   const Icon = departure ? PlaneTakeoff : PlaneLanding
   const other = departure ? flight.destination : flight.origin

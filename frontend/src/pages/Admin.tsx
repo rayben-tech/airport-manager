@@ -58,6 +58,7 @@ const STATUS_COLOR: Record<FlightStatus, string> = {
 }
 
 function Dashboard({ stats }: { stats: AdminStats }) {
+  // Admin dashboard: stats, flight status chart and top gates
   const cards: { label: string; value: number; icon: LucideIcon; tile: string }[] = [
     { label: 'Vols au total', value: stats.total, icon: Plane, tile: 'bg-primary/12 text-primary' },
     { label: 'Départs', value: stats.departures, icon: PlaneTakeoff, tile: 'bg-green-500/15 text-green-600' },
@@ -141,6 +142,7 @@ function Dashboard({ stats }: { stats: AdminStats }) {
 }
 
 function Table({ head, children }: { head: string[]; children: ReactNode }) {
+  // Reusable table with a header row
   return (
     <div className="frost-card overflow-hidden rounded-panel">
       <table className="w-full text-left text-body">
@@ -160,12 +162,14 @@ function Table({ head, children }: { head: string[]; children: ReactNode }) {
 }
 
 function Loading({ state, children }: { state: ApiState<unknown>; children: ReactNode }) {
+  // Shows a loader or an error until the data is ready
   if (state.loading) return <Skeleton className="h-96 rounded-panel" />
   if (state.error) return <ErrorCard message={state.error.message} onRetry={state.reload} className="mx-auto max-w-md rounded-panel" />
   return <>{children}</>
 }
 
 function FlightRow({ flight, gates, onSaved }: { flight: FlightPage['items'][number]; gates: { id: number; gateCode: string }[]; onSaved: () => void }) {
+  // One row of the admin flights table (can be edited)
   const initialGateId = gates.find((gate) => gate.gateCode === flight.gateCode)?.id ?? null
   const [status, setStatus] = useState<FlightStatus>(flight.status)
   const [gateId, setGateId] = useState<number | null>(initialGateId)
@@ -176,6 +180,7 @@ function FlightRow({ flight, gates, onSaved }: { flight: FlightPage['items'][num
   const dirty = status !== flight.status || gateId !== initialGateId
 
   async function save() {
+    // Saves the changes
     setSaving(true)
     setError('')
     setSaved(false)
@@ -207,6 +212,7 @@ function FlightRow({ flight, gates, onSaved }: { flight: FlightPage['items'][num
 }
 
 function FlightsTable({ flights, gates, onSaved }: { flights: FlightPage; gates: { id: number; gateCode: string }[]; onSaved: () => void }) {
+  // Table of all flights
   if (!flights.items.length) return <EmptyState icon={Plane} title="Aucun vol ce jour-là" className="mx-auto max-w-md" />
   return <div className="overflow-x-auto"><Table head={['Vol', 'Compagnie', 'Trajet', 'Heure', 'Porte', 'Statut', 'Action']}>
     {flights.items.map((flight) => <FlightRow key={flight.id} flight={flight} gates={gates} onSaved={onSaved} />)}
@@ -214,6 +220,7 @@ function FlightsTable({ flights, gates, onSaved }: { flights: FlightPage; gates:
 }
 
 function BroadcastAlertForm() {
+  // Form to send an alert to users
   const [title, setTitle] = useState('')
   const [message, setMessage] = useState('')
   const [confirming, setConfirming] = useState(false)
@@ -222,6 +229,7 @@ function BroadcastAlertForm() {
   const [success, setSuccess] = useState('')
 
   function prepare(event: FormEvent<HTMLFormElement>) {
+    // Prepares the alert before sending
     event.preventDefault()
     setError('')
     setSuccess('')
@@ -229,6 +237,7 @@ function BroadcastAlertForm() {
   }
 
   async function send() {
+    // Sends the alert
     setSending(true)
     setError('')
     try {
@@ -296,11 +305,13 @@ function BroadcastAlertForm() {
 }
 
 function AlertHistory() {
+  // List of the alerts already sent
   const alerts = useApi(getAdminAlerts, [])
   const [closingId, setClosingId] = useState<number | null>(null)
   const [error, setError] = useState('')
 
   async function close(id: number) {
+    // Closes the alert
     setClosingId(id)
     setError('')
     try { await closeAdminAlert(id); alerts.reload() }
@@ -326,6 +337,7 @@ function AlertHistory() {
 }
 
 function FlightChangesHistory() {
+  // List of the changes made to flights
   const changes = useApi(getAdminFlightChanges, [])
   const fieldLabel: Record<string, string> = { status: 'Statut', gate_id: 'Porte' }
   return (
@@ -357,6 +369,7 @@ function ResourceManager({ title, description, rows, fields, columns, loading, e
   save: (payload: Record<string, string | number>, id?: number) => Promise<unknown>
   remove: (id: number) => Promise<void>
 }) {
+  // Generic admin screen to list, add, edit and delete items
   const [editing, setEditing] = useState<ManagerRow | null | undefined>(undefined)
   const [values, setValues] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -365,6 +378,7 @@ function ResourceManager({ title, description, rows, fields, columns, loading, e
   const [success, setSuccess] = useState('')
 
   function startEdit(row?: ManagerRow) {
+    // Starts editing a row
     setEditing(row ?? null)
     setValues(Object.fromEntries(fields.map((field) => [field.key, row ? String(row[field.key] ?? '') : ''])))
     setActionError('')
@@ -372,6 +386,7 @@ function ResourceManager({ title, description, rows, fields, columns, loading, e
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
+    // Sends the form
     event.preventDefault()
     setSaving(true)
     setActionError('')
@@ -390,6 +405,7 @@ function ResourceManager({ title, description, rows, fields, columns, loading, e
   }
 
   async function deleteRow(row: ManagerRow) {
+    // Deletes a row
     if (!window.confirm(`Supprimer « ${String(row[columns[0].key] ?? title)} » ?`)) return
     setDeletingId(row.id)
     setActionError('')
@@ -412,26 +428,32 @@ function ResourceManager({ title, description, rows, fields, columns, loading, e
 }
 
 function AircraftPanel() {
+  // Admin section: aircraft
   const aircraft = useApi(getAdminAircraft, [])
   const models = useApi(getAdminAircraftModels, [])
   const airlines = useApi(getAdminAirlines, [])
+  // Builds the table rows
   const rows = (aircraft.data ?? []).map((item) => ({ ...item, model: models.data?.find((model) => model.id === item.modelId)?.name ?? `Modèle ${item.modelId}`, airline: airlines.data?.find((airline) => airline.id === item.airlineId)?.name ?? `Compagnie ${item.airlineId}` })) as unknown as ManagerRow[]
   return <ResourceManager title="Avions" description="Gérez les immatriculations et leur compagnie et modèle associés." rows={rows} loading={aircraft.loading || models.loading || airlines.loading} error={aircraft.error?.message ?? models.error?.message ?? airlines.error?.message} reload={() => { aircraft.reload(); models.reload(); airlines.reload() }} fields={[{ key: 'registration', label: 'Immatriculation' }, { key: 'modelId', label: 'Modèle', kind: 'select', options: (models.data ?? []).map((model) => ({ value: model.id, label: `${model.name} · ${model.seats} sièges` })) }, { key: 'airlineId', label: 'Compagnie', kind: 'select', options: (airlines.data ?? []).map((airline) => ({ value: airline.id, label: airline.name })) }]} columns={[{ key: 'registration', label: 'Immatriculation' }, { key: 'model', label: 'Modèle' }, { key: 'airline', label: 'Compagnie' }]} save={(payload, id) => saveAdminAircraft(payload as { registration: string; modelId: number; airlineId: number }, id)} remove={deleteAdminAircraft} />
 }
 
 function GatesPanel() {
+  // Admin section: gates
   const gates = useApi(getAdminGates, [])
   const locations = useApi(getLocations, [])
+  // Builds the table rows
   const rows = (gates.data ?? []).map((gate) => ({ ...gate, locationName: locations.data?.find((location) => location.id === gate.locationId)?.name ?? `Lieu ${gate.locationId}` })) as unknown as ManagerRow[]
   return <ResourceManager title="Portes" description="Associez les codes de porte aux emplacements du terminal." rows={rows} loading={gates.loading || locations.loading} error={gates.error?.message ?? locations.error?.message} reload={() => { gates.reload(); locations.reload() }} fields={[{ key: 'gateCode', label: 'Code de porte' }, { key: 'locationId', label: 'Emplacement', kind: 'select', options: (locations.data ?? []).map((location) => ({ value: location.id, label: `${location.name} · N${location.floorLevel}` })) }]} columns={[{ key: 'gateCode', label: 'Porte' }, { key: 'locationName', label: 'Emplacement' }]} save={(payload, id) => saveAdminGate(payload as { gateCode: string; locationId: number }, id)} remove={deleteAdminGate} />
 }
 
 function TerminalsPanel() {
+  // Admin section: terminals
   const terminals = useApi(getAdminTerminals, [])
   return <ResourceManager title="Terminaux" description="Gérez les terminaux utilisés par les emplacements de l’aéroport." rows={(terminals.data ?? []) as unknown as ManagerRow[]} loading={terminals.loading} error={terminals.error?.message} reload={terminals.reload} fields={[{ key: 'name', label: 'Nom du terminal' }, { key: 'terminalCode', label: 'Code terminal' }]} columns={[{ key: 'terminalCode', label: 'Code' }, { key: 'name', label: 'Nom' }]} save={(payload, id) => saveAdminTerminal(payload as { name: string; terminalCode: string }, id)} remove={deleteAdminTerminal} />
 }
 
 function LocationsPanel() {
+  // Admin section: locations
   const locations = useApi(getLocations, [])
   const [query, setQuery] = useState('')
   const [type, setType] = useState<LocationType | ''>('')
@@ -441,12 +463,14 @@ function LocationsPanel() {
 }
 
 function UsersPanel() {
+  // Admin section: users
   const users = useApi(getAdminUsers, [])
   const roleLabel = { passenger: 'Passager', employee: 'Personnel', admin: 'Administrateur' }
   return <section className="space-y-4"><p className="text-label text-white/80">Comptes en lecture seule. Les mots de passe et données d’authentification ne sont jamais affichés.</p>{users.loading ? <Skeleton className="h-64 rounded-panel"/> : users.error ? <ErrorCard message={users.error.message} onRetry={users.reload}/> : <div className="overflow-x-auto"><Table head={['Nom','E-mail','Rôle','Profil','Créé le']}>{(users.data ?? []).map((user) => <tr key={user.id}><td className="px-4 py-3 font-semibold">{user.firstName} {user.lastName}</td><td className="px-4 py-3">{user.email}</td><td className="px-4 py-3">{roleLabel[user.userRole]}</td><td className="px-4 py-3">{user.jobTitle ?? user.loyaltyTier ?? '—'}</td><td className="px-4 py-3">{formatDate(user.createdAt)}</td></tr>)}</Table></div>}<p className="text-small text-white/70">{users.data?.length ?? 0} compte(s)</p></section>
 }
 
 export default function Admin() {
+  // Admin page: side menu + the selected section
   const { logout } = useAuth()
   const [active, setActive] = useState('Tableau de bord')
   const current = menu.find((m) => m.label === active) ?? menu[0]

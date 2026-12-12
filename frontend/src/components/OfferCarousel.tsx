@@ -6,6 +6,7 @@ import { useApi } from '../lib/useApi'
 import { useTranslation } from '../lib/i18n'
 
 export default function OfferCarousel({ className = '' }: { className?: string }) {
+  // Sliding list of travel offers
   const { t } = useTranslation()
   const offers = useApi(getOffers, [])
   return (

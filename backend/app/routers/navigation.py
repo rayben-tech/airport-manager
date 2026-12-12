@@ -19,6 +19,7 @@ def route(
     to_location_id: int = Query(alias="toLocationId"),
     from_node_id: int | None = Query(None, alias="fromNodeId", description="Par défaut : le point « Vous êtes ici »"),
 ) -> RouteOut:
+    # Calculates the walking route to a place
     target = db.get(Location, to_location_id)
     if target is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Lieu de destination introuvable.")

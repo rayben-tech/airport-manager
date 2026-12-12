@@ -12,6 +12,7 @@ import { formatDuration, formatTime } from '../lib/format'
 import { useApi } from '../lib/useApi'
 
 function Row({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  // One line of info (icon + label + value)
   return (
     <li className="flex h-10 items-center gap-3">
       <Icon size={18} strokeWidth={2} className="text-primary" />
@@ -22,6 +23,7 @@ function Row({ icon: Icon, label, value }: { icon: LucideIcon; label: string; va
 }
 
 export default function FlightDetail() {
+  // Flight detail page
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const flightState = useApi(() => getFlight(id), [id])
@@ -32,6 +34,7 @@ export default function FlightDetail() {
   const isFavorite = favorite ?? favoriteState.data?.isFavorite ?? false
 
   const toggleFavorite = async () => {
+    // Adds or removes the flight from favorites
     const next = !isFavorite
     setFavorite(next)
     setFavError('')

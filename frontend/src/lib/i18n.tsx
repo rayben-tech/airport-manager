@@ -125,10 +125,12 @@ type I18nValue = { language: Language; setLanguage: (language: Language) => void
 const I18nContext = createContext<I18nValue | null>(null)
 
 export function I18nProvider({ children }: { children: ReactNode }) {
+  // Provides the chosen language to the whole app
   const [language, setLanguageState] = useState<Language>(() => {
     try { const saved = localStorage.getItem(STORAGE_KEY); return saved === 'en' || saved === 'ar' ? saved : 'fr' } catch { return 'fr' }
   })
   const setLanguage = (next: Language) => {
+    // Changes the language
     setLanguageState(next)
     try { localStorage.setItem(STORAGE_KEY, next) } catch { /* Language still applies for this session. */ }
   }
@@ -141,12 +143,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 }
 
 export function useTranslation() {
+  // Gives the translation function and current language
   const value = useContext(I18nContext)
   if (!value) throw new Error('useTranslation must be used inside I18nProvider')
   return value
 }
 
 export function LanguageSelect({ className = '' }: { className?: string }) {
+  // Dropdown to choose the language
   const { language, setLanguage } = useTranslation()
   return <label className={`flex items-center gap-2 text-label font-semibold text-ink ${className}`}>
     <span>{language === 'ar' ? 'اللغة' : language === 'en' ? 'Language' : 'Langue'}</span>

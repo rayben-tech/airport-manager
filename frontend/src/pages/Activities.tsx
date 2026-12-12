@@ -9,6 +9,7 @@ const activityTypes = [
 ]
 
 export default function Activities() {
+  // Activities page
   const { t } = useTranslation()
   return (
     <main className="px-5 pb-6">

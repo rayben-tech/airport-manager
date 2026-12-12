@@ -12,10 +12,12 @@ export interface DemoMembership {
 }
 
 function storageKey(userId: number | null) {
+  // Browser storage key for the membership
   return userId === null ? null : `${STORAGE_KEY}:${userId}`
 }
 
 function readMembership(userId: number | null): DemoMembership | null {
+  // Reads the membership saved in the browser
   const key = storageKey(userId)
   if (!key) return null
   try {
@@ -33,10 +35,12 @@ function readMembership(userId: number | null): DemoMembership | null {
 }
 
 function notifyMembershipChange() {
+  // Tells the app the membership changed
   window.dispatchEvent(new Event(CHANGE_EVENT))
 }
 
 export function activateDemoMembership(userId: number, planId: DemoPlanId): DemoMembership {
+  // Activates the demo membership
   const activatedAt = new Date()
   const expiresAt = planId === 'lifetime'
     ? null
@@ -48,14 +52,17 @@ export function activateDemoMembership(userId: number, planId: DemoPlanId): Demo
 }
 
 export function cancelDemoMembership(userId: number) {
+  // Cancels the demo membership
   localStorage.removeItem(`${STORAGE_KEY}:${userId}`)
   notifyMembershipChange()
 }
 
 export function useDemoMembership(userId: number | null) {
+  // Gives the current demo membership
   const [, setRevision] = useState(0)
 
   useEffect(() => {
+    // Reloads the membership
     const refresh = () => setRevision((revision) => revision + 1)
     window.addEventListener(CHANGE_EVENT, refresh)
     window.addEventListener('storage', refresh)

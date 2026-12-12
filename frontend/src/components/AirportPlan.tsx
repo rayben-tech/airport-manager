@@ -45,6 +45,7 @@ const corridors = [
 
 /** Jet bridge drawn next to a gate (from the API's gate locations, so numbers and positions always match). */
 function bridgeFor(g: GateStub) {
+  // Calculates where to draw the jet bridge next to a gate
   const axis = g.x < 500 ? 220 : 780 // concourse centerline
   return { code: g.code, x: g.x < axis ? axis - 70 - 48 : axis + 70, y: g.y }
 }
@@ -62,6 +63,7 @@ const PLANE =
 const shopYs = [330, 510]
 
 function AirportPlan({ gateNumbers, gates }: { gateNumbers: boolean; gates: GateStub[] }) {
+  // Draws the airport terminal plan (walls, gates, bridges)
   const bridges = useMemo(() => gates.map(bridgeFor), [gates])
   return (
     <svg viewBox="0 0 1000 1400" width={1000} height={1400} className="absolute inset-0 block" aria-hidden>

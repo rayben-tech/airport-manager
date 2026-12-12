@@ -23,6 +23,7 @@ import CarRental from './pages/CarRental'
 import Activities from './pages/Activities'
 
 function App() {
+  // Lists every page of the app and the URL that opens it
   return (
     <AuthProvider>
       <Routes>

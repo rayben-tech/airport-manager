@@ -12,11 +12,13 @@ router = APIRouter(prefix="/flights", tags=["Vols"])
 
 
 def like(text: str) -> str:
+    # Prepares a text for a SQL LIKE search
     """LIKE pattern with % and _ escaped (the value is still sent as a bound parameter)."""
     return "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
 def day_condition(day: date):
+    # SQL filter to get the flights of a given day
     """Departures by departure date, arrivals by arrival date (how the flight boards show a day)."""
     start, end = datetime.combine(day, time.min), datetime.combine(day + timedelta(days=1), time.min)
     return or_(
@@ -37,6 +39,7 @@ def list_flights(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200, alias="pageSize"),
 ) -> FlightPage:
+    # Lists flights with filters (search, date, status...)
     org, dst = aliased(Airport), aliased(Airport)
     stmt = select(Flight).join(Flight.airline).join(org, Flight.origin_airport_id == org.id).join(dst, Flight.destination_airport_id == dst.id)
     if direction:
@@ -61,6 +64,7 @@ def list_flights(
 
 @router.get("/{flight_id}", response_model=FlightDetail, summary="Détail d'un vol")
 def get_flight(flight_id: int, db: DbSession, now: Now) -> FlightDetail:
+    # Gets the details of one flight
     f = db.scalar(select(Flight).where(Flight.id == flight_id).options(*flight_load_options(detail=True)))
     if f is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Vol introuvable.")

@@ -19,6 +19,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 
 
 def get_db() -> Iterator[Session]:
+    # Opens a database session for a request, then closes it
     db = SessionLocal()
     try:
         yield db

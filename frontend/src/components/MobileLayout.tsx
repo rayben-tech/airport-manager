@@ -8,6 +8,7 @@ const frameBackgrounds: Record<string, string> = {
 }
 
 export default function MobileLayout() {
+  // Frame shared by the phone pages (page content + bottom menu)
   const { pathname } = useLocation()
   const background = frameBackgrounds[pathname] ?? 'photo-frame-deep'
   const showNavbar = pathname !== '/login'

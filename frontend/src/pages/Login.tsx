@@ -7,6 +7,7 @@ import { LanguageSelect, useTranslation } from '../lib/i18n'
 import { enterGuestMode } from '../lib/guestMode'
 
 export default function Login() {
+  // Login page
   const { t } = useTranslation()
   const { user, login } = useAuth()
   const navigate = useNavigate()
@@ -20,6 +21,7 @@ export default function Login() {
   if (user) return <Navigate to={user.userRole === 'admin' ? '/admin' : (from ?? '/')} replace />
 
   const submit = async (e: FormEvent) => {
+    // Sends the login form and redirects if it works
     e.preventDefault()
     setError('')
     setSubmitting(true)

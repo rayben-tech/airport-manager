@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader'
 import { useTranslation } from '../lib/i18n'
 
 export default function CarRental() {
+  // Car rental page
   const { t } = useTranslation()
   return (
     <main className="px-5 pb-6">
