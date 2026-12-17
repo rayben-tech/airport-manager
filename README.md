@@ -25,7 +25,7 @@ A demo app for **Mohammed V International Airport (CMN, Casablanca)**: a mobile 
    cd airport-manager
    ```
 
-2. **Create the database**: run SQL files 01 to 06 of `database/` **in order**, then run 07 to add the illustrative restaurants to the map. In MySQL Workbench, open each file and click the lightning bolt. From a terminal:
+2. **Create the database**: run the SQL files 01 to 10 of `database/` **in order**. File 07 adds the illustrative restaurants to the map. In MySQL Workbench, open each file and click the lightning bolt. From a terminal:
 
    ```bash
    mysql -u root -p < database/01_schema.sql
